@@ -695,6 +695,7 @@ function renderCategoryPage(key){
       const orgActions = key === 'org' ? `
         <div class="category-actions org-entry">
           <a class="btn btn-ghost" href="#/diagnosis">企業適性診断</a>
+          <a class="btn btn-ghost" href="#/market">世界株価</a>
         </div>` : '';
 
       body = `
@@ -2034,6 +2035,14 @@ if(hash === '#/articles'){
 } else if(hash === '#/news'){
 
   renderNewsPage();
+
+} else if(hash.startsWith('#/market/')){
+
+  renderMarketPage(hash.replace('#/market/',''));
+
+} else if(hash === '#/market'){
+
+  renderMarketPage();
 
 } else if(hash === '#/guide'){
 

@@ -243,10 +243,21 @@ function scandalDetail(){
     : `なし（1D10=${state.financeScandalDice} > ${th}）`;
 }
 
+/* TACがWARに進化した会社は、支出が1.5倍になる（端数は切り上げ）。進化のデメリットのうち、会社そのものに適用されるもの */
+function isWarEvolved(){
+  return state.type === "TAC" && typePoints() >= 100;
+}
+
 function expenseValue(){
   if(!state.financeExpenseDice) return 0;
   const social = ((INF() + RNK() + state.REP + state.ETH) / 4) * 10;
-  return ((state.financeExpenseDice * 10) * (typePoints() + social)) * 100;
+  const base = ((state.financeExpenseDice * 10) * (typePoints() + social)) * 100;
+  return isWarEvolved() ? Math.ceil(base * 1.5) : base;
+}
+
+function expenseText(){
+  if(!state.financeExpenseDice) return "0円";
+  return `${expenseValue().toLocaleString()}円${isWarEvolved() ? "（WAR：1.5倍）" : ""}`;
 }
 
 function update(){
@@ -298,7 +309,7 @@ function update(){
   $("scandal").textContent = scandalText();
   $("expenseDice").textContent = state.financeExpenseDice ? state.financeExpenseDice : "未決定";
   $("income").textContent = !state.financeIncomeDice ? "0円" : isSuspended() ? "0円（休業中）" : `${incomeValue().toLocaleString()}円`;
-  $("expense").textContent = state.financeExpenseDice ? `${expenseValue().toLocaleString()}円` : "0円";
+  $("expense").textContent = expenseText();
   $("balance").textContent = state.financeIncomeDice && state.financeExpenseDice
     ? `${(incomeValue()-expenseValue()).toLocaleString()}円`
     : "0円";
@@ -357,7 +368,7 @@ function buildPreview(){
     `収入：${$("income").textContent}`,
     `不祥事判定：${scandalDetail()}`,
     `支出ダイス：${state.financeExpenseDice || "未決定"}`,
-    `支出：${state.financeExpenseDice ? expenseValue().toLocaleString()+"円" : "0円"}`,
+    `支出：${expenseText()}`,
     `差額：${state.financeIncomeDice && state.financeExpenseDice ? (incomeValue()-expenseValue()).toLocaleString()+"円" : "0円"}`,
     "",
     "【企業タイプ効果】",
@@ -433,7 +444,7 @@ function buildCocofoliaMemo(){
     `運営状況：${isSuspended() ? "休業中" : "通常稼働"}`,
     `収入：${state.financeIncomeDice ? (isSuspended() ? "0円（休業中）" : incomeValue().toLocaleString()+"円") : "未計算"}`,
     `不祥事判定：${scandalDetail()}`,
-    `支出：${state.financeExpenseDice ? expenseValue().toLocaleString()+"円" : "未計算"}`,
+    `支出：${state.financeExpenseDice ? expenseText() : "未計算"}`,
     `差額：${state.financeIncomeDice && state.financeExpenseDice ? (incomeValue()-expenseValue()).toLocaleString()+"円" : "未計算"}`,
     "",
     "【企業タイプ効果】",

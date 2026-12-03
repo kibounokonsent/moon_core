@@ -42,6 +42,7 @@
     if(h === '#/world-map') return '世界地図';
     if(h.startsWith('#/room')) return '部屋';
     if(h === '#/diagnosis/nation') return '国家適性診断';
+    if(h.startsWith('#/market')) return '世界株価';
     return null;
   }
   function updateHud(){
