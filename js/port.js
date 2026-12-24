@@ -251,17 +251,23 @@
   window.renderPlayPage = function(app){
     let g = null; try { g = JSON.parse(localStorage.getItem('moonCoreGiir')); } catch(e){}
     const I = {
-      giir:'<path d="M20 6c0 16 24 16 24 32 0 8-5 12-7 18M44 6c0 16-24 16-24 32 0 8 5 12 7 18M23 14h18M21 46h22M26 22h12"/>',
+      svh:'<path d="M16 12h32v44H16zM25 12V8h14v4M23 25l3 3 5-6M36 26h6M23 39l3 3 5-6M36 40h6"/>',
+      wild:'<path d="M32 8a24 24 0 1 0 .1 0zM32 8v5M32 51v5M8 32h5M51 32h5M41 23l-5 13-13 5 5-13z"/>',
+      life:'<path d="M16 8h32M16 56h32M20 8c0 14 24 18 24 24s-24 10-24 24M44 8c0 14-24 18-24 24s24 10 24 24M26 50h12"/>',
+      giir:'',   // コンセントさんのリンクチンの絵（mcLinktin）を使う
       nation:'<path d="M14 58V8"/><path d="M14 10c12-6 20 6 38 0v26c-18 6-26-6-38 0"/>',
       org:'<path d="M10 56V22l18-10v44M28 56V26h26v30M6 56h52M16 28v3M16 38v3M22 25v3M22 35v3M36 34h10M36 42h10"/>'
     };
     const C = [
       ['#/diagnosis/giir', 'giir', 'リンクチン測定', '光に反応し、欠けた並びを直して、身体の中の因子の型をはかる。', '約1分', g && g.type ? `前回　${g.type}型・同期率 ${g.sync}%` : ''],
+      ['#/diagnosis/svh', 'svh', 'SVH適性検査', '変異体の型を見分け、現場でどう動くかを決める。合格なら、向いている系列も分かる。', '約3分', mcTrialNote('svh')],
+      ['#/diagnosis/survival', 'wild', '野外生存テスト', '街の外で、生き物に出会う。近づいていい相手かどうかを見極める。', '約3分', mcTrialNote('wild')],
+      ['#/diagnosis/life', 'life', '200年の人生', 'いまの年齢を、寿命200年の世界に置き直す。', '約10秒', ''],
       ['#/diagnosis/nation', 'nation', '国家適性診断', '質問に答えて、自分に合いそうな国を探す。', '質問に答える', ''],
       ['#/diagnosis', 'org', '企業適性診断', '質問に答えて、向いていそうな企業を探す。', '質問に答える', '']
     ];
     app.innerHTML = `<section class="pl-page"><h1>診断と測定</h1><p class="pl-lede">この世界に暮らすなら、自分はどんな人になるだろう。</p>
-      <div class="pl-list">${C.map(c => `<a href="${c[0]}"><svg viewBox="0 0 64 64" aria-hidden="true">${I[c[1]]}</svg><span><b>${c[2]}</b><span>${c[3]}</span><small>${c[5] || c[4]}</small></span></a>`).join('')}</div></section>`;
+      <div class="pl-list">${C.map(c => `<a href="${c[0]}">${c[1] === 'giir' ? mcLinktin() : `<svg viewBox="0 0 64 64" aria-hidden="true">${I[c[1]]}</svg>`}<span><b>${c[2]}</b><span>${c[3]}</span><small>${c[5] || c[4]}</small></span></a>`).join('')}</div></section>`;
     window.scrollTo({ top:0 });
   };
   landed();

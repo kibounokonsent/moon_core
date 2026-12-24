@@ -607,6 +607,7 @@ function renderCategoryPage(key){
         </div>` : key === 'mutant' ? `
         <div class="category-actions mutant-entry">
           <a class="btn btn-ghost" href="#/diagnosis/giir">リンクチン測定</a>
+          <a class="btn btn-ghost" href="#/diagnosis/svh">SVH適性検査</a>
         </div>` : '';
 
       body = `
@@ -1989,6 +1990,12 @@ if(hash === '#/articles'){
   if(hash === '#/play') renderPlayPage(document.getElementById('app'));
   else renderPortPage(document.getElementById('app'), hash.slice(7));
 
+} else if(['#/diagnosis/svh', '#/diagnosis/survival', '#/diagnosis/life'].includes(hash)){
+
+  setBackgroundTheme(null);
+  document.getElementById('home-hero').style.display = 'none';
+  ({ '#/diagnosis/svh':renderSvhExam, '#/diagnosis/survival':renderSurvival, '#/diagnosis/life':renderLife200 })[hash](document.getElementById('app'));
+
 } else if(hash === '#/diagnosis/giir'){
 
   setBackgroundTheme(null);
@@ -2028,6 +2035,12 @@ if(hash === '#/articles'){
 } else if(hash === '#/market'){
 
   renderMarketPage();
+
+} else if(hash === '#/credits'){
+
+  setBackgroundTheme(null);
+  document.getElementById('home-hero').style.display = 'none';
+  renderCredits(document.getElementById('app'));
 
 } else if(hash === '#/guide'){
 

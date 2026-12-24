@@ -27,6 +27,7 @@
     'chiriludo-ailtsua'(c, s){ for(let i = 0; i < 3; i++){ const a = i * Math.PI / 3, x = Math.cos(a) * s, y = Math.sin(a) * s; line(c, [[-x, -y], [x, y]]); for(const k of [-1, 1]) for(const b of [-.6, .6]) line(c, [[x * k * .58, y * k * .58], [x * k * .58 + Math.cos(a + b) * s * .34 * k, y * k * .58 + Math.sin(a + b) * s * .34 * k]]); } }   // 雪
   };
   const plain = (c, s) => dot(c, 0, 0, s * .3);
+  window.mcGrain = GRAIN;   // 国家の記事の背景（nation-drift.js）でも同じ粒を使う
 
   window.mcWarp = function(cv, from, to){
     const c = cv.getContext('2d'), P = Math.min(innerWidth < 760 ? 1.25 : 1.5, window.devicePixelRatio || 1);

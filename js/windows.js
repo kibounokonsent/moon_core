@@ -68,7 +68,10 @@
   /* ---------------- 記事から試せること：記事のid → [行き先, 見出し, ひとこと] ---------------- */
   const PORT = ['#/port', '転送港へ行く', '行き先を選んで、別の国の部屋へ渡る'], BOX = id => ['#/room/' + id, '取り寄せ台を使う', '部屋の台に、その国の名物が届く'];
   const GIIR = ['#/diagnosis/giir', 'リンクチンを測定する', 'θからζまで、自分の型を調べる'];
+  const WILD = ['#/diagnosis/survival', '野外生存テストを受ける', '出会ったとき、どうするか'], LIFE = ['#/diagnosis/life', '自分の年齢で見てみる', '200年の人生の、どのあたりにいるか'];
   const TRY = {
+    svh:[['#/diagnosis/svh', 'SVH適性検査を受ける', '型を見分け、現場でどう動くかを決める']], 'age-perception':[LIFE],
+    'killer-bam':[WILD], 'trap-root':[WILD], 'needle-leaf':[WILD], 'angel-death-jelly':[WILD], kamikudake:[WILD], 'ejector-tree':[WILD], 'bakudan-sou':[WILD], 'illusion-flower':[WILD], 'senmen-sou':[WILD], 'one-thrust-beast':[WILD], 'parasitic-root':[WILD], 'dizzy-jelly':[WILD], 'snow-dog':[WILD],
     teleporter:[PORT], telepass:[PORT], travel:[PORT], transportation:[PORT], tasumenio:[],
     inventory:[BOX('niporan')], 'food-delivery':[BOX('sertcity')],
     'giir-linktin':[GIIR], 'three-element-theory':[GIIR],

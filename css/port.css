@@ -109,3 +109,5 @@ html[data-theme="dark"] .pt-stamp{color:color-mix(in oklab,var(--nc) 58%,white);
 @media (prefers-reduced-motion:reduce){ .pt-landed .pt-stamp,.pt-eyes i{animation:none!important;transition-duration:.01s;} }
 
 body:has(.pt-page) .hud{display:none;}
+
+.pl-list .linktin{color:var(--accent-signal);}

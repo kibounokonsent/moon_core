@@ -43,9 +43,13 @@
     if(h === '#/world-map') return '世界地図';
     if(h.startsWith('#/room')) return '部屋';
     if(h.startsWith('#/port')) return '転送港';
+    if(h === '#/credits') return 'クレジット';
     if(h === '#/play') return '診断と測定';
     if(h === '#/diagnosis') return '企業適性診断';
     if(h === '#/diagnosis/giir') return 'リンクチン測定';
+    if(h === '#/diagnosis/svh') return 'SVH適性検査';
+    if(h === '#/diagnosis/survival') return '野外生存テスト';
+    if(h === '#/diagnosis/life') return '200年の人生';
     if(h.startsWith('#/news')) return '世界ニュース';
     if(h === '#/diagnosis/nation') return '国家適性診断';
     if(h.startsWith('#/market')) return '世界株価';

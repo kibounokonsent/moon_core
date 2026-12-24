@@ -254,26 +254,16 @@
     s.connect(f); f.connect(g); g.connect(out);
     return { nodes:[s], f, g };
   }
-  // 遠くの人のざわめき（ノイズに声の帯域を持たせて揺らす）
+  // 遠くの人のざわめき（声に聞こえる揺れは付けない。やわらかい雑音が、ゆっくり大きくなったり小さくなったりするだけ）
   function murmur(out, vol){
-    const nodes = [];
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
-    const g = ctx.createGain(); g.gain.value = vol; lp.connect(g); g.connect(out);
-    [[520, 5], [1250, 6], [2300, 7]].forEach(([hz, q]) => {
-      const s = loopNoise(noisePink);
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q;
-      const vg = ctx.createGain(); vg.gain.value = .5;
-      s.connect(f); f.connect(vg); vg.connect(lp);
-      nodes.push(s, lfo(2.5 + Math.random() * 3, hz * .18, f.frequency), lfo(1.3 + Math.random() * 2, .3, vg.gain));
-    });
-    nodes.push(lfo(.08, vol * .35, g.gain));
-    return nodes;
+    const b = bed(out, noisePink, 'bandpass', 480, .45, vol * .8);
+    return [...b.nodes, lfo(.06, vol * .3, b.g.gain), lfo(.037, 90, b.f.frequency)];
   }
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   /* ---- BGM（曲は bgm.js） ---- */
-  const BGM_TRIM = { space:1.1, larliafrus:1.17, home:1.16, belnea:1.32, tasumenio:1.38, 'chiriludo-ailtsua':1.11, garhyura:2.04, 'fumora-skypill':1.29, maimok:1.17, kyuma:1.51, orgaron:1.74, sertcity:1.01, niporan:1.19, hubert:1.15, yuretsuea:1.43, sanrudo:1.55, history:1.3, ancient:0.99, wonhead:1.46, life:1.41, mutant:1.0, law:1.3, work:1.14, substance:1.12 };   // 曲ごとの大きさをそろえる（測った値から）
+  const BGM_TRIM = { space:1.1, larliafrus:1.17, home:1.16, belnea:1.32, tasumenio:1.38, 'chiriludo-ailtsua':1.11, garhyura:2.04, 'fumora-skypill':1.29, maimok:1.17, kyuma:1.51, orgaron:1.74, sertcity:1.01, niporan:1.19, hubert:1.15, yuretsuea:1.43, sanrudo:1.55, history:1.3, ancient:0.99, wonhead:1.46, life:1.41, mutant:1.0, law:1.3, work:1.14, substance:1.12, world:1.25, nation:1.2, org:1.25, glossary:1.2, creature:1.1 };   // 曲ごとの大きさをそろえる（測った値から）
   function startMusic(key){
     const out = ctx.createGain(); out.gain.value = 0; out.connect(bgmBus);
     const m = window.MCBgm && MCBgm.create(ctx, out, key);
@@ -460,20 +450,21 @@
       }, T.timers));
       return nodes;
     },
-    // 暮らし：人のざわめき、足音、自転車のベル、扉のチャイム（人々の暮らし）
+    // 暮らし：窓からの風、食器のふれる音、遠い足音と扉のチャイム（人々の暮らし）
     life(out, T){
-      const n = murmur(out, .07);
-      T.stops.push(every(4, 9, () => { // 足音
-        const t = now(), k = 4 + Math.floor(Math.random() * 5), pan = rnd(-.8, .8), step = rnd(.42, .55);
-        for(let i = 0; i < k; i++) click(t + i * step, out, .05, rnd(500, 800), 2, .07, pan + i * .03);
+      const a = bed(out, noisePink, 'lowpass', 520, .3, .07);
+      const n = [...a.nodes, lfo(.05, .03, a.g.gain)];
+      T.stops.push(every(5, 12, () => { // カップと皿
+        const t = now(), p = rnd(-.6, .6), f = rnd(1900, 2700);
+        hit(t, f, out, .022, .5, [1, 2.32, 4.1], p); if(Math.random() < .5) hit(t + rnd(.12, .3), f * rnd(1.08, 1.2), out, .014, .4, [1, 2.32, 4.1], p);
       }, T.timers));
-      T.stops.push(every(10, 20, () => { // 自転車のベル
-        const t = now(), p = rnd(-.8, .8);
-        hit(t, 2350, out, .03, .6, [1, 2.1, 3.3], p); hit(t + .12, 2350, out, .025, .7, [1, 2.1, 3.3], p);
+      T.stops.push(every(12, 24, () => { // 足音
+        const t = now(), k = 4 + Math.floor(Math.random() * 4), pan = rnd(-.8, .5), step = rnd(.5, .6);
+        for(let i = 0; i < k; i++) click(t + i * step, out, .03, rnd(420, 560), 1.4, .08, pan + i * .04);
       }, T.timers));
-      T.stops.push(every(16, 30, () => { // お店の扉
+      T.stops.push(every(22, 40, () => { // お店の扉
         const t = now();
-        tone(mtof(88), t, .9, .02, 'sine', out, { pan:.4 }); tone(mtof(84), t + .35, 1.2, .02, 'sine', out, { pan:.4 });
+        tone(mtof(88), t, .9, .018, 'sine', out, { pan:.4 }); tone(mtof(84), t + .35, 1.2, .018, 'sine', out, { pan:.4 });
       }, T.timers));
       return n;
     },
@@ -552,7 +543,7 @@
   const COLD = new Set(['ice-age', 'frostan-civilization', 'laroneia', 'garhyura-foundation', 'gara-hirusu', 'cold-sleep']);
   const STEAM = new Set(['steam-punk-era', 'gear-war', 'hagurumaunion']);
   // カテゴリーごとの曲
-  const CAT_BGM = { creature:'larliafrus', substance:'substance', tech:'work', org:'work', mutant:'mutant', life:'life', history:'history', culture:'history', law:'law' };
+  const CAT_BGM = { world:'world', history:'history', life:'life', tech:'tech', substance:'substance', nation:'nation', creature:'creature', org:'org', mutant:'mutant', culture:'culture', law:'law', glossary:'glossary' };
 
   // いま開いている場所 → [情景音, 曲]
   const nationPair = id => [NATION_SCENE[id] || null, id];
@@ -571,15 +562,16 @@
     if((m = h.match(/^#\/category\/([^/?#]+)/))) return [CAT_SCENE[m[1]] || null, CAT_BGM[m[1]] || 'home'];
     if(h.startsWith('#/life')) return ['life', 'life'];
     if(h.startsWith('#/history')) return ['history', 'history'];
-    if(h.startsWith('#/culture')) return ['culture', 'history'];
-    if(h === '#/world-map') return ['sea', 'home'];
+    if(h.startsWith('#/culture')) return ['culture', 'culture'];
+    if(h.startsWith('#/market')) return ['office', 'work'];
+    if(h === '#/world-map') return ['sea', 'nation'];
     if(h.startsWith('#/room') && typeof tdRoomNationId === 'function') return nationPair(tdRoomNationId(h.split('/')[2]));   // 部屋を直接開いたとき
     return [null, 'home'];
   }
 
   let music = null, scene = null, override = null;
   // 場所ごとの大きさをそろえる（測った値から）
-  const SCENE_TRIM = { ice:1.7, blizzard:0.56, mist:0.51, forest:0.75, sea:0.32, sky:1.36, plaza:2.14, workshop:2.09, city:0.5, gears:0.86, food:2.14, money:1.48, crystal:3.2, data:0.72, eerie:0.4, life:2.45, culture:1.8, history:1.66, law:3.2, office:3.13, ruin:1.6 };
+  const SCENE_TRIM = { ice:1.7, blizzard:0.56, mist:0.51, forest:0.75, sea:0.32, sky:1.36, plaza:2.14, workshop:2.09, city:0.5, gears:0.86, food:2.14, money:1.48, crystal:3.2, data:0.72, eerie:0.4, life:2, culture:1.8, history:1.66, law:3.2, office:3.13, ruin:1.6 };
   function startScene(key){
     const out = ctx.createGain(); out.gain.value = 0; out.connect(ambBus);
     const T = { timers:[], stops:[] };
@@ -590,10 +582,15 @@
   }
   function updateAmbience(){
     if(!ctx || !unlocked) return;
-    const [sc, bg] = override || placeForHash(location.hash), wantS = prefs.amb ? sc : null, wantB = prefs.bgm ? bg : null;
+    let [sc, bg] = override || placeForHash(location.hash); const song = window.mcSeasonSong && mcSeasonSong(), label = document.getElementById('snd-song');
+    if(bg === 'home' && song) bg = song[0];                    // 行事の時期は、いつもの曲だけを季節の曲に替える
+    if(label) label.textContent = song && bg === song[0] ? song[1] : '場所ごとの曲';
+    const wantS = prefs.amb ? sc : null, wantB = prefs.bgm ? bg : null;
     if((scene ? scene.key : null) !== wantS){ if(scene) scene.stop(); scene = wantS && SCENE[wantS] ? startScene(wantS) : null; }
     if((music ? music.key : null) !== wantB){ if(music) music.stop(); music = wantB ? startMusic(wantB) : null; }
   }
+
+  window.addEventListener('mcseason', () => updateAmbience(false));
 
   /* ---------------- ページの動きに合わせる ---------------- */
   let lastHash = location.hash;
@@ -644,7 +641,7 @@
         <div class="snd-title">SOUND</div>
         <label class="snd-row"><span>効果音<small>タップ・資料を開く音</small></span>
           <input type="checkbox" id="snd-sfx" class="snd-switch"></label>
-        <label class="snd-row"><span>BGM<small>国や時代ごとの曲</small></span>
+        <label class="snd-row"><span>BGM<small id="snd-song">場所ごとの曲</small></span>
           <input type="checkbox" id="snd-bgm" class="snd-switch"></label>
         <label class="snd-row"><span>環境音<small>波や風、街のざわめき</small></span>
           <input type="checkbox" id="snd-amb" class="snd-switch"></label>
