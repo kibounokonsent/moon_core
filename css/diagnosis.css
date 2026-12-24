@@ -58,6 +58,13 @@ html[data-theme="dark"] .diag-badge{color:var(--bg);}
   .diag-company-list a{flex-direction:column;align-items:flex-start;gap:2px;}
 }
 
+/* 変異体カテゴリの入口ボタン（カテゴリーの赤） */
+.mutant-entry{margin-bottom:50px;}
+.mutant-entry .btn{background:#C93A3A;color:#fff;border-color:#C93A3A;font-weight:700;}
+.mutant-entry .btn:hover{background:#A92E2E;border-color:#A92E2E;}
+/* 入口ボタンが並ぶとき、くっつかないようにする */
+.category-actions{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;}
+
 /* 組織・企業カテゴリの入口ボタン（他カテゴリの entry ボタンと同じ：カテゴリーカラーで塗る） */
 .org-entry{margin-bottom:50px;}
 .org-entry .btn{

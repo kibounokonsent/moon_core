@@ -1,0 +1,60 @@
+/* Haloの付け外し（neuro.js）と、転送の演出（port.js・warp.js） */
+
+/* ---------- Halo：耳当てが回りこみ、光の輪がつながる ---------- */
+.hx{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden;--b:#22d8ff;}
+.hx-pad{position:absolute;top:50%;height:min(66vh,560px);aspect-ratio:210/460;margin-top:calc(min(66vh,560px)/-2);filter:blur(1.1px) drop-shadow(0 18px 26px rgba(4,12,28,.35));will-change:transform;}
+.hx-pad.is-l{left:0;--m:1;} .hx-pad.is-r{right:0;--m:-1;}
+.hx-led{fill:none;stroke:#6f8197;stroke-width:5;stroke-linecap:round;}
+.is-on .hx-pad{animation:hx-dock 2.05s cubic-bezier(.2,.8,.25,1) both;} .is-off .hx-pad{animation:hx-leave 1.3s .12s ease-in-out both;}
+@keyframes hx-dock{0%{transform:scaleX(var(--m)) translate(-105%,26%) rotate(-24deg);}21%{transform:scaleX(var(--m)) translate(-14%,-1%) rotate(2deg);}25%,62%{transform:scaleX(var(--m)) translate(-22%,0);}100%{transform:scaleX(var(--m)) translate(-108%,0);}}
+@keyframes hx-leave{0%{transform:scaleX(var(--m)) translate(-108%,0);}34%,52%{transform:scaleX(var(--m)) translate(-22%,0);}58%{transform:scaleX(var(--m)) translate(-14%,-1%) rotate(2deg);}100%{transform:scaleX(var(--m)) translate(-105%,30%) rotate(-26deg);}}
+.is-on .hx-led{animation:hx-led-on .3s .56s linear both;} .is-off .hx-led{animation:hx-led-on .25s .72s linear both reverse;}
+@keyframes hx-led-on{from{stroke:#6f8197;}40%{stroke:#fff;}to{stroke:var(--b);}}
+.hx-arc{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 8px var(--b)) drop-shadow(0 0 22px var(--b));}
+.hx-arc path{fill:none;stroke:#dffbff;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;}
+/* vector-effect を使うと pathLength が効かないため、線の伸びは切り抜きで見せる */
+.is-on .hx-arc{animation:hx-arc-on 2.1s .62s both;} .is-off .hx-arc{animation:hx-arc-off .62s .1s ease-in both;}
+@keyframes hx-arc-on{0%{clip-path:polygon(0 100%,0 60%,0 60%,50% 60%,100% 60%,100% 60%,100% 100%);opacity:1;}0.1%{clip-path:polygon(-5% 100%,-5% -5%,0% -5%,0% 100%,100% 100%,100% -5%,105% -5%,105% 100%);}28%{clip-path:polygon(-5% 100%,-5% -5%,50.2% -5%,50.2% 100%,49.8% 100%,49.8% -5%,105% -5%,105% 100%);opacity:1;}36%{opacity:1;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 40px var(--b));}100%{clip-path:polygon(-5% 100%,-5% -5%,50.2% -5%,50.2% 100%,49.8% 100%,49.8% -5%,105% -5%,105% 100%);opacity:0;}}
+@keyframes hx-arc-off{0%{clip-path:polygon(-5% 100%,-5% -5%,50.2% -5%,50.2% 100%,49.8% 100%,49.8% -5%,105% -5%,105% 100%);opacity:0;}16%{opacity:1;}100%{clip-path:polygon(-5% 100%,-5% -5%,0% -5%,0% 100%,100% 100%,100% -5%,105% -5%,105% 100%);opacity:1;}}
+.hx-eye{position:absolute;left:50%;top:44%;width:190px;margin:-95px 0 0 -95px;fill:none;stroke:var(--b);stroke-width:2;opacity:0;filter:drop-shadow(0 0 6px var(--b));} .hx-eye circle{transform-origin:100px 100px;} .hx-eye circle:nth-child(2){stroke-dasharray:14 11;stroke-width:3;} .hx-eye .hx-dot{fill:#fff;stroke:none;}
+.is-on .hx-eye{animation:hx-eye 1s .72s ease both;} .is-on .hx-eye circle:nth-child(1){animation:hx-in .75s .72s cubic-bezier(.3,0,.1,1) both;} .is-on .hx-eye circle:nth-child(2){animation:hx-spin .85s .72s cubic-bezier(.3,0,.1,1) both;}
+@keyframes hx-eye{0%{opacity:0;}22%,72%{opacity:1;}100%{opacity:0;}} @keyframes hx-in{from{transform:scale(1.5);}to{transform:scale(.34);}} @keyframes hx-spin{from{transform:scale(1.35) rotate(-120deg);}to{transform:scale(.4);}}
+.hx-tone{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 50% 46%,transparent 40%,rgba(2,14,34,.62));opacity:0;}
+.is-on .hx-tone{animation:hx-tone 2.3s .1s ease both;} .is-off .hx-tone{animation:hx-blink 1.2s ease both;}
+@keyframes hx-tone{0%{opacity:0;}30%,52%{opacity:1;}64%{opacity:0;}100%{opacity:0;}} @keyframes hx-blink{0%{opacity:0;}35%{opacity:.8;}100%{opacity:0;}}
+.hx-say{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:7px 20px;font-size:15px;font-weight:700;white-space:nowrap;color:#eaffff;background:rgba(5,18,38,.84);border-radius:3px;opacity:0;} .hx-say.is-in{animation:hx-say 1.25s ease both;}
+@keyframes hx-say{0%{opacity:0;}14%,74%{opacity:1;}100%{opacity:0;}}
+
+/* 部屋：光が横切ったところから順に、名前が浮かぶ */
+.ns-frame{position:absolute;inset:12px;pointer-events:none;opacity:.75;--c:#7fe9ff;background:linear-gradient(var(--c),var(--c)) 0 0/26px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 26px,linear-gradient(var(--c),var(--c)) 100% 0/26px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 26px,linear-gradient(var(--c),var(--c)) 0 100%/26px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 26px,linear-gradient(var(--c),var(--c)) 100% 100%/26px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 26px;background-repeat:no-repeat;}
+.ns-sweep{position:absolute;top:0;bottom:0;left:0;width:100%;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent 78%,rgba(70,220,255,.3) 99.6%,#e8fdff 99.7%);will-change:transform;}
+.is-boot .ns-sweep{animation:ns-sweep 1.15s 1.35s cubic-bezier(.4,.1,.5,1) both;} .is-leaving .ns-sweep{animation:ns-sweep .55s cubic-bezier(.5,0,.6,1) both reverse;}
+@keyframes ns-sweep{0%{transform:translateX(-102%);opacity:1;}96%{opacity:1;}100%{transform:translateX(3%);opacity:0;}}
+.ns-room.is-boot .ns-frame{animation:ns-frame .6s 1.3s cubic-bezier(.2,.8,.2,1) both;} .ns-room.is-leaving .ns-frame{animation:ns-frame .4s .25s ease-in both reverse;}
+@keyframes ns-frame{from{opacity:0;inset:34%;}}
+.ns-room.is-boot .ns-tag{transition:none;animation:ns-tag .42s calc(1.42s + var(--x)*1.02s) ease-out both;} .ns-room.is-boot .ns-mark::before{animation:ns-ping .7s calc(1.38s + var(--x)*1.02s) ease-out both;} .ns-room.is-boot .ns-mark::after{transition:none;animation:ns-wire .3s calc(1.4s + var(--x)*1.02s) both;}
+@keyframes ns-tag{0%{opacity:0;clip-path:inset(0 100% 0 0);transform:none;}55%{opacity:1;filter:brightness(2);}100%{opacity:1;clip-path:inset(0 0 0 0);transform:none;filter:none;}}
+@keyframes ns-ping{0%{opacity:0;box-shadow:0 0 0 0 #fff,0 0 0 0 rgba(34,228,255,.9);}30%{opacity:1;box-shadow:0 0 0 3px #fff,0 0 22px 12px rgba(34,228,255,.85);}100%{opacity:1;}} @keyframes ns-wire{from{opacity:0;}}
+.ns-room.is-leaving .ns-tag{opacity:0;animation:ns-tag .22s calc((1 - var(--x))*.42s) ease-in both reverse;} .ns-room.is-leaving .ns-mark::before,.ns-room.is-leaving .ns-mark::after{opacity:0;transition:opacity .15s calc((1 - var(--x))*.42s + .12s);}
+
+/* ---------- 転送室：床の輪が身体をなぞって昇る ---------- */
+.pt-lift{fill:none;stroke:var(--l1);stroke-width:3;opacity:0;filter:drop-shadow(0 0 7px var(--l2));} .is-charge .pt-lift{animation:pt-lift .8s calc(var(--i,0)*.45s) ease-in both;}
+@keyframes pt-lift{0%{opacity:0;}18%{opacity:1;}100%{opacity:0;transform:translateY(-216px);}}
+
+/* ---------- まぶた・光・中継 ---------- */
+.pt-eyes{touch-action:manipulation;} .pt-eyes canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.pt-say{position:absolute;left:0;right:0;top:50%;margin-top:-20px;text-align:center;color:#fff;font-size:25px;font-weight:900;line-height:40px;text-shadow:0 0 18px #04101e,0 0 5px #04101e,0 1px 2px #04101e;opacity:0;pointer-events:none;} .pt-say.is-in{animation:pt-say .5s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes pt-say{from{opacity:0;transform:scale(.72);filter:blur(5px);}to{opacity:1;}}
+.pt-hub{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;} .is-shut .pt-hub{visibility:visible;} .is-wake .pt-hub{visibility:hidden;}
+.pt-hub text{fill:#22384f;font-weight:700;font-family:var(--font-head);} .is-peek .pt-hub{animation:pt-hub 2.6s ease-out both;} @keyframes pt-hub{from{transform:scale(1.1);filter:blur(7px) brightness(1.5);}38%{filter:blur(1.2px) brightness(1.05);}to{transform:scale(1.02);filter:none;}}
+.pt-eyes.is-peek i{transition:transform .7s cubic-bezier(.2,.7,.3,1);} .pt-eyes.is-peek i:first-of-type{transform:translateY(-63%);box-shadow:0 14px 34px 12px #05070c;} .pt-eyes.is-peek i:nth-of-type(2){transform:translateY(49%);box-shadow:0 -14px 34px 12px #05070c;}
+.pt-dark{background:radial-gradient(ellipse 60% 42% at 50% 50%,var(--l1) 0,var(--l3) 34%,transparent 76%);}
+
+/* 着いた部屋に残る光 */
+.pt-glow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;} .pt-glow svg{width:100%;height:100%;display:block;}
+.pg-beam{transform-origin:600px 0;animation:pg-beam 2.9s .3s ease-out both;} @keyframes pg-beam{0%{opacity:.95;}35%{opacity:.8;}100%{opacity:0;transform:scaleX(.16);}}
+.pg-ring{fill:none;stroke:var(--l1);stroke-width:4;transform-origin:600px 566px;filter:drop-shadow(0 0 8px var(--l2));opacity:0;animation:pg-ring 1.7s calc(.5s + var(--i)*.42s) ease-out both;} @keyframes pg-ring{0%{opacity:1;transform:scale(.55);}100%{opacity:0;transform:scale(1.9);}}
+.pt-landed{border-top:3px solid var(--nc);}
+
+@media (max-width:760px){.hx-pad{height:min(46vh,380px);margin-top:calc(min(46vh,380px)/-2);} .hx-eye{width:140px;margin:-70px 0 0 -70px;} .hx-say{font-size:14px;padding:6px 16px;bottom:20%;} .ns-frame{inset:8px;} .pt-say{font-size:21px;} .pt-glow{inset:0 -16px;}}
+@media (prefers-reduced-motion:reduce){.pt-lift{display:none;} .ns-room .ns-tag{animation:none!important;}}

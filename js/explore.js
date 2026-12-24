@@ -33,6 +33,7 @@
   function locationText(){
     const h = location.hash;
     const aid = articleIdFromHash(h);
+    if(document.querySelector('#app .nf-page')) return '記録なし';
     if(aid){ const a = articleById(aid); if(a){ const c = catByKey(a.cat); return (c ? c.name + ' / ' : '') + a.title; } }
     const ck = catKeyFromHash(h);
     if(ck){ const c = catByKey(ck); if(c) return c.name; }
@@ -41,6 +42,11 @@
     if(h === '#/articles') return '全記事一覧';
     if(h === '#/world-map') return '世界地図';
     if(h.startsWith('#/room')) return '部屋';
+    if(h.startsWith('#/port')) return '転送港';
+    if(h === '#/play') return '診断と測定';
+    if(h === '#/diagnosis') return '企業適性診断';
+    if(h === '#/diagnosis/giir') return 'リンクチン測定';
+    if(h.startsWith('#/news')) return '世界ニュース';
     if(h === '#/diagnosis/nation') return '国家適性診断';
     if(h.startsWith('#/market')) return '世界株価';
     return null;
@@ -128,10 +134,9 @@
   const stream = (function(){
     const host = document.querySelector('.bg-canvas');
     if(!host || reduce) return { setContext(){} };
-    const cv = document.createElement('canvas');
-    cv.className = 'data-stream';
-    host.insertBefore(cv, host.children[1] || null);
-    const ctx = cv.getContext('2d');
+    const box = document.createElement('div');
+    box.className = 'data-stream';
+    host.insertBefore(box, host.children[1] || null);
     const FS = 13, GAP = 54;
     const HEX = '0123456789ABCDEF';
     let words = [], w = 0, h = 0, cols = [];
@@ -166,6 +171,17 @@
       // 文脈語を主役にしつつ、世界全体の言葉を少し混ぜる
       return list.length >= 3 ? list.concat(allWords().filter((_, i) => i % 30 === 0)) : allWords();
     }
+    /* 文字の上を流れる列は、うんと薄くする。文章のある横の範囲を測っておく */
+    let spans = [];
+    function measure(){
+      spans = [];
+      document.querySelectorAll('#app .title-block > *, #app .breadcrumb, #app .toc-list a, #app .mini-cat-list, #app .glossary-list, #app .section-title, #app .section-sub, #app h1, #app .pl-lede, #app .pt-head p, .hero-inner > p').forEach(el => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const b = r.getBoundingClientRect(); if(b.width) spans.push([b.left - 18, b.right + 8]);
+      });
+      cols.forEach(c => { c.el.style.opacity = spans.some(s => c.x + FS > s[0] && c.x < s[1]) ? .13 : 1; });
+    }
+    window.addEventListener('resize', () => setTimeout(measure, 60));
     function pick(){
       if(Math.random() < .22){
         let s = ''; for(let i = 0; i < 6; i++) s += HEX[Math.floor(Math.random() * 16)];
@@ -173,60 +189,41 @@
       }
       return words[Math.floor(Math.random() * words.length)] || '0000';
     }
-    function fresh(c, offscreen){
-      c.text = pick();
-      c.y = offscreen ? -Math.random() * h * .6 : Math.random() * h;
-      c.v = .5 + Math.random() * 1.1;
+    /* 1列＝1要素。文字は一度だけ描き、上から下へは transform で動かす（毎フレームの描き直しがない）。
+       下まで流れたら、次の言葉に入れ替えてまた上から */
+    function write(c){
+      const t = pick(), n = t.length;
+      c.el.innerHTML = [...t].map((x, k) => `<i style="opacity:${(.18 + .72 * ((k + 1) / n) * ((k + 1) / n)).toFixed(2)}">${x}</i>`).join('');   // 先頭（最後の文字）が最も明るい
+      c.n = n;
     }
-    /* 軽量化（2026.10.27）：色とフォントは毎フレーム読み直さず、変わったときだけ更新する。
-       スマホ幅では描き直しを1秒10回に減らし、進む距離は経過時間で補って見た目の速さを保つ。 */
-    const narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
-    let interval = (narrowMQ && narrowMQ.matches) ? 100 : 50;
-    if(narrowMQ){ const onMQ = () => { interval = narrowMQ.matches ? 100 : 50; };
-      if(narrowMQ.addEventListener) narrowMQ.addEventListener('change', onMQ); else if(narrowMQ.addListener) narrowMQ.addListener(onMQ); }
-    let color = '#22E4FF', colorAt = -1;
-    function readColor(){ color = getComputedStyle(root).getPropertyValue('--theme-2').trim() || '#22E4FF'; }
+    function run(c, first){
+      if(!c.el.isConnected) return;
+      if(!first || !c.n) write(c);
+      const from = -c.n * FS - (first ? 0 : Math.random() * h * .6), to = h + 10, v = (.5 + Math.random() * 1.1) * 60;   // 1秒に30〜96px
+      c.an = c.el.animate([{ transform:`translateY(${from}px)` }, { transform:`translateY(${to}px)` }], { duration:(to - from) / v * 1000, fill:'both' });
+      if(first) c.an.currentTime = Math.random() * .8 * (to - from) / v * 1000;
+      c.an.onfinish = () => run(c, false);
+    }
     function size(){
-      w = cv.width = window.innerWidth; h = cv.height = window.innerHeight;
-      ctx.font = FS + 'px "IBM Plex Sans JP", monospace';
-      cols = Array.from({length: Math.ceil(w / GAP)}, (_, i) => { const c = { x: i * GAP + 14 }; fresh(c, true); return c; });
+      if(cols.length && w === window.innerWidth && Math.abs(h - window.innerHeight) < 140) return;   // スマホのアドレスバーの出入りでは作り直さない
+      w = window.innerWidth; h = window.innerHeight;
+      cols.forEach(c => { if(c.an){ c.an.onfinish = null; c.an.cancel(); } });
+      box.textContent = ''; cols = [];
+      for(let x = 14; x < w; x += GAP){
+        if(x > w * .28 && x + FS < w * .72) continue;   // 中央は、もともと消して見せていない
+        const el = document.createElement('span'); el.className = 'ds-col'; el.style.left = x + 'px'; box.appendChild(el);
+        const c = { x, el, n:0 }; cols.push(c); run(c, true);
+      }
     }
     words = allWords();
     size(); window.addEventListener('resize', size);
-    let hotUntil = 0;   // テーマ色が切り替わる0.5秒のあいだは毎回読み、色の移り変わりをそのまま保つ
-    const markHot = () => { hotUntil = performance.now() + 800; };
-    new MutationObserver(markHot).observe(root, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
-    new MutationObserver(markHot).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
-
-    let last = 0;
-    function tick(now){
-      requestAnimationFrame(tick);
-      if(document.hidden || now - last < interval) return;
-      const step = last ? Math.min((now - last) / 50, 4) : 1;
-      last = now;
-      if(colorAt < 0 || now < hotUntil || now - colorAt > 1000){ readColor(); colorAt = now; }
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = color;
-      for(const c of cols){
-        c.y += c.v * 3 * step;
-        const n = c.text.length;
-        if(c.y - n * FS > h) fresh(c, true);
-        for(let k = 0; k < n; k++){
-          const y = c.y - (n - 1 - k) * FS;          // 言葉は上から下へ読める。先頭（最後の文字）が最も明るい
-          if(y < -FS || y > h + FS) continue;
-          ctx.globalAlpha = .18 + .72 * ((k + 1) / n) * ((k + 1) / n);
-          ctx.fillText(c.text[k], c.x, y);
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-    requestAnimationFrame(tick);
 
     return {
       setContext(){
         words = contextWords();
         // 画面が変わったら、流れている言葉の大半をすぐ新しい言葉に入れ替える
-        cols.forEach(c => { if(Math.random() < .75) c.text = pick(); });
+        cols.forEach(c => { if(Math.random() < .75) write(c); });
+        measure(); setTimeout(measure, 900);
       }
     };
   })();
@@ -234,31 +231,28 @@
   /* ---------- ヒーローの粒子と視差 ---------- */
   function heroFx(){
     const hero = document.querySelector('.hero');
-    const cv = document.getElementById('hero-particles');
-    if(!hero || !cv || reduce) return;
-    const ctx = cv.getContext('2d');
-    let w = 0, h = 0, pts = [];
+    const box = document.getElementById('hero-particles');
+    if(!hero || !box || reduce) return;
+    /* 粒を6枚の透明な板に分けて描き、板ごとゆっくり上げて明滅させる（毎フレームの描き直しがない） */
+    let w = 0, h = 0;
     function size(){
-      const r = hero.getBoundingClientRect();
-      w = cv.width = Math.max(1, r.width); h = cv.height = Math.max(1, r.height);
-      pts = Array.from({length: Math.round(Math.min(70, w / 20))}, () => ({
-        x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .4, v: Math.random() * .12 + .03, t: Math.random() * 6.28
-      }));
-    }
-    size(); window.addEventListener('resize', size);
-    (function tick(){
-      requestAnimationFrame(tick);
-      if(document.hidden || hero.offsetParent === null) return;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = getComputedStyle(root).getPropertyValue('--theme-2').trim() || '#22E4FF';
-      for(const p of pts){
-        p.y -= p.v; p.t += .02;
-        if(p.y < -4){ p.y = h + 4; p.x = Math.random() * w; }
-        ctx.globalAlpha = .25 + .35 * (Math.sin(p.t) * .5 + .5);
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      const r = hero.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
+      if(!nw || !nh || (nw === w && Math.abs(nh - h) < 60)) return;
+      w = nw; h = nh; box.textContent = '';
+      const total = Math.round(Math.min(70, w / 20)), LAY = 6;
+      for(let k = 0; k < LAY; k++){
+        const sheet = document.createElement('div'), tw = document.createElement('div'); sheet.className = 'hp-sheet'; tw.className = 'hp-tw';
+        for(let i = k; i < total; i += LAY){
+          const d = Math.random() * 2.6 + .8, x = Math.random() * w, y = Math.random() * h;
+          for(const yy of [y, y + h]){ const p = document.createElement('i'); p.style.cssText = `left:${x.toFixed(1)}px;top:${yy.toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px`; sheet.appendChild(p); }
+        }
+        tw.appendChild(sheet); box.appendChild(tw);
+        const v = 1.8 + k / (LAY - 1) * 7.2;   // 1秒に2〜9px
+        const up = sheet.animate([{ transform:'translateY(0)' }, { transform:`translateY(${-h}px)` }], { duration:h / v * 1000, iterations:Infinity }); up.currentTime = Math.random() * h / v * 1000;
+        tw.animate([{ opacity:.25 }, { opacity:.6 }], { duration:2600, iterations:Infinity, direction:'alternate', easing:'ease-in-out', delay:-k * 870 });
       }
-      ctx.globalAlpha = 1;
-    })();
+    }
+    size(); window.addEventListener('resize', size); window.addEventListener('hashchange', () => setTimeout(size, 60));
     hero.addEventListener('mousemove', e => {
       const r = hero.getBoundingClientRect();
       hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3));

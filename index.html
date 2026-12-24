@@ -21,6 +21,8 @@
 <meta name="twitter:image" content="https://kibounokonsent.github.io/moon_core/assets/ogp.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- 部屋の床の間の掛け軸だけで使う明朝（使う字だけを読み込む） -->
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@800&text=%E9%BE%8D%E3%81%A8%E3%81%AF%E5%A7%BF%E3%81%A7%E3%81%AF%E3%81%AA%E3%81%84%E7%90%86%E3%81%82%E3%82%8B&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
 /* 起動ゲート：準備が整うまで中身を見せない（描画前に実行） */
@@ -149,22 +151,22 @@ html.gate #app,html.gate #home-hero{visibility:hidden}
                     <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
                 </button>
                 <div class="more-menu" role="menu">
+                    <div class="more-label">今日の世界</div>
+                    <a role="menuitem" data-act="link" href="#/news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7 9h10M7 12.5h10M7 16h6"/></svg><span>ニュース</span></a>
+                    <a role="menuitem" data-act="link" href="#/calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>カレンダー</span></a>
+                    <a role="menuitem" data-act="link" href="#/market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7.5 14.5l3.5-4 3 2.5 5-6"/><path d="M15.5 7h3.5v3.5"/></svg><span>株価</span></a>
+                    <a role="menuitem" data-act="link" href="#/world-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg><span>世界地図</span></a>
+                    <div class="more-label">体験する</div>
+                    <a role="menuitem" data-act="link" href="#/port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="18" rx="8.500" ry="2.800"/><path d="M5.500 14.500V9a6.500 5.500 0 0 1 13 0v5.500"/><path d="M12 14.500V8M9.500 10.300L12 7.800l2.500 2.500"/></svg><span>転送港</span></a>
+                    <a role="menuitem" data-act="link" href="#/play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M10 4v5.5L5 18.5A1.5 1.5 0 0 0 6.3 20.5h11.4A1.5 1.5 0 0 0 19 18.5L14 9.5V4"/></svg><span>診断と測定</span></a>
                     <div class="more-label">読む</div>
                     <a role="menuitem" data-act="link" href="#/guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>はじめての人へ</span></a>
-                    <a role="menuitem" data-act="link" href="#/random"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/></svg><span>ランダムに読む</span></a>
-                    <div class="more-sep"></div>
-                    <div class="more-label">今日の世界</div>
-                    <a role="menuitem" data-act="link" href="#/room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="15" rx="1"/><path d="M12 3.5v15M4 11h16M2.5 21h19"/></svg><span>部屋</span></a>
-                    <a role="menuitem" data-act="link" href="#/calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>世界カレンダー</span></a>
-                    <a role="menuitem" data-act="link" href="#/news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7 9h10M7 12.5h10M7 16h6"/></svg><span>世界ニュース</span></a>
-                    <a role="menuitem" data-act="link" href="#/market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7.5 14.5l3.5-4 3 2.5 5-6"/><path d="M15.5 7h3.5v3.5"/></svg><span>世界株価</span></a>
-                    <a role="menuitem" data-act="link" href="#/world-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg><span>世界地図</span></a>
-                    <a role="menuitem" data-act="link" href="#/diagnosis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M10 4v5.5L5 18.5A1.5 1.5 0 0 0 6.3 20.5h11.4A1.5 1.5 0 0 0 19 18.5L14 9.5V4"/></svg><span>企業適性診断</span></a>
-                    <a role="menuitem" data-act="link" href="#/diagnosis/nation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.5c4-2 7 2 14 0v9c-7 2-10-2-14 0"/></svg><span>国家適性診断</span></a>
-                    <div class="more-sep"></div>
-                    <div class="more-label">表示</div>
-                    <button type="button" role="menuitem" data-act="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg><span>ダークモードにする</span></button>
-                    <button type="button" role="menuitem" data-act="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/></svg><span>サウンド設定</span></button>
+                    <a role="menuitem" data-act="link" href="#/random"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/></svg><span>ランダム</span></a>
+                    <div class="more-tools">
+                        <button type="button" role="menuitem" data-act="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg><span>ダーク</span></button>
+                        <button type="button" role="menuitem" data-act="neuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14C2.500 6 8 3.500 12 3.500S21.500 6 19 14"/><path d="M5 14c-.8 2.500 0 5 1.600 6M19 14c.8 2.500 0 5-1.600 6"/></svg><span>ニューロシンク</span></button>
+                        <button type="button" role="menuitem" data-act="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/></svg><span>サウンド</span></button>
+                    </div>
                 </div>
             </div>
 
@@ -222,7 +224,7 @@ html.gate #app,html.gate #home-hero{visibility:hidden}
             <circle cx="200" cy="200" r="70"/>
         </svg>
 
-        <canvas class="hero-particles" id="hero-particles" aria-hidden="true"></canvas>
+        <div class="hero-particles" id="hero-particles" aria-hidden="true"></div>
 
         <svg class="orbit" viewBox="0 0 600 600" aria-hidden="true">
             <circle cx="300" cy="300" r="290"/>
@@ -328,13 +330,24 @@ html.gate #app,html.gate #home-hero{visibility:hidden}
 <link rel="stylesheet" href="css/market.css">
 <link rel="stylesheet" href="css/diagnosis.css">
 <link rel="stylesheet" href="css/nation-diagnosis.css">
+<link rel="stylesheet" href="css/giir-scan.css">
+<link rel="stylesheet" href="css/port.css">
+<link rel="stylesheet" href="css/room-plus.css">
 <link rel="stylesheet" href="css/world-map.css">
 <link rel="stylesheet" href="css/sound.css">
 <link rel="stylesheet" href="css/mobile-nav.css">
 <link rel="stylesheet" href="css/category-tint.css">
 <link rel="stylesheet" href="css/today.css">
 <link rel="stylesheet" href="css/autolink.css">
+<link rel="stylesheet" href="css/neuro.css">
+<link rel="stylesheet" href="css/windows.css">
+<link rel="stylesheet" href="css/documents.css">
+<link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="css/wide.css">
+<link rel="stylesheet" href="css/faces.css">
 <script src="js/tenyoku.js"></script>
+<script src="js/timeline-links.js"></script>
+<script src="js/home-cats.js"></script>
 <script src="js/data/00-categories.js"></script>
 <script src="js/data/calendar-events.js"></script>
 <script src="js/calendar.js"></script>
@@ -410,16 +423,30 @@ html.gate #app,html.gate #home-hero{visibility:hidden}
 <script src="js/data/glossary.js"></script>
 <!-- 管理者用設定（公開しないファイル。無い環境では読み込まれず、何も表示されない） -->
 <script src="js/data/admin-notes.js"></script>
+<script src="js/room-bake.js"></script>
 <script src="js/today.js"></script>
 <script src="js/diagnosis.js"></script>
 <script src="js/nation-diagnosis.js"></script>
+<script src="js/giir-scan.js"></script>
+<script src="js/nation-light.js"></script>
+<script src="js/warp.js"></script>
+<script src="js/port.js"></script>
 <script src="js/world-map.js"></script>
 <script src="js/market.js"></script>
+<script src="js/room-plus.js"></script>
+<script src="js/windows.js"></script>
+<script src="js/documents.js"></script>
+<script src="js/crests.js"></script>
+<script src="js/faces.js"></script>
+<script src="js/cat-groups.js"></script>
 <script src="js/app.js"></script>
 <script src="js/autolink.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/bgm.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/neuro.js"></script>
+<script src="js/credit.js"></script>
 
 </body>
 </html>

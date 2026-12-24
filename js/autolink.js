@@ -82,10 +82,10 @@
   }
   window.autolinkSplit = split;   // テスト用
 
-  var SKIP = {A:1,H1:1,H2:1,H3:1,TH:1,BUTTON:1,CODE:1,SCRIPT:1,STYLE:1,INPUT:1,TEXTAREA:1};
+  var SKIP = {A:1,H1:1,H2:1,H3:1,TH:1,BUTTON:1,CODE:1,SCRIPT:1,STYLE:1,INPUT:1,TEXTAREA:1,HEADER:1,SUMMARY:1,FIGURE:1,svg:1};
   function skipEl(el){
     if(SKIP[el.tagName]) return true;
-    if(el.classList && (el.classList.contains('related-links') || el.classList.contains('info-card-label') || el.classList.contains('autolink') || el.classList.contains('admin-section-badge'))) return true;
+    if(el.classList && (el.classList.contains('related-links') || el.classList.contains('info-card-label') || el.classList.contains('autolink') || el.classList.contains('admin-section-badge') || el.classList.contains('rp2-scale') || el.classList.contains('rp2-flow') || el.classList.contains('sp-block'))) return true;
     return false;
   }
 

@@ -1,0 +1,35 @@
+/* PCで右側が空かないようにする。小見出しの目次・記事の右の欄もここ */
+.article-grid,.featured,.cat-note,.empty-state{max-width:none;}
+.cat-group{scroll-margin-top:calc(var(--header-h) + 18px);}
+.cat-group .history-era-title{font-size:20px;}
+.cat-jump{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.cat-jump button{display:inline-flex;align-items:baseline;gap:8px;min-height:38px;padding:7px 14px;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text-secondary);font:inherit;font-size:14px;cursor:pointer;transition:border-color .2s,color .2s;}
+.cat-jump button:hover,.cat-jump button:focus-visible{border-color:var(--theme);color:var(--text-primary);}
+.cat-jump small{font-size:12px;color:var(--text-tertiary);font-variant-numeric:tabular-nums;}
+.wrap>.category-actions{margin-bottom:34px;}
+.article-rail{display:none;}
+
+@media (min-width:1000px){
+  .article-grid:not(.nation-grid){grid-template-columns:repeat(3,minmax(0,1fr));}
+  .article-grid.nation-grid{max-width:none;}
+  .article-card-title{font-size:16.5px;} .article-card-lede{font-size:13.5px;}
+
+  .glossary-list{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;}
+
+  .timeline-list{max-width:none;}
+  .timeline-content{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:34px;}
+  .timeline-era{grid-row:1 / span 3;margin:2px 0 0;align-self:start;flex-wrap:wrap;}
+}
+@media (min-width:1240px){
+  .body-wrap{grid-template-columns:208px minmax(0,760px) minmax(0,1fr);gap:40px;}
+  .article-rail{display:flex;flex-direction:column;align-self:start;position:sticky;top:calc(var(--header-h) + 24px);padding-top:4px;}
+  .rail-title{font-size:13px;font-weight:700;color:var(--text-secondary);margin-bottom:10px;}
+  .article-rail a{display:block;padding:12px 0 12px 14px;border-top:1px solid var(--border);position:relative;transition:color .2s;}
+  .article-rail a:last-child{border-bottom:1px solid var(--border);}
+  .article-rail a::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:3px;background:var(--rc);}
+  .article-rail a:hover{color:var(--accent-signal);}
+  .article-rail b{display:block;font-size:14px;line-height:1.5;overflow-wrap:anywhere;} .article-rail small{font-size:12px;color:var(--text-tertiary);}
+}
+
+/* 見出しの左端を、下の本文の左端とそろえる */
+.page-header .breadcrumb,.page-header .title-block{max-width:calc(var(--max) - 64px);}

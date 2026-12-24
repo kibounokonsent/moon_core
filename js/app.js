@@ -292,10 +292,8 @@ function renderHome(){
 
   return `
     <a class="cat-card theme-${c.key}" href="#/category/${c.key}" style="--fill:${(count/_max).toFixed(3)}">
-      <div class="cat-icon">${iconSvg(c.icon)}</div>
-      <div class="cat-name">${c.name}</div>
-      <div class="cat-desc">${c.desc}</div>
-      <ul class="cat-peek">${catPeek(c,3).map(p => `<li>${p.title}</li>`).join('')}</ul>
+      <div class="cat-top"><div class="cat-icon">${iconSvg(c.icon)}</div><div class="cat-name">${c.name}</div></div>
+      <div class="cat-window">${catWindow(c)}</div>
       <div class="cat-count">${count}項目</div>
     </a>`;
 }).join('');
@@ -346,7 +344,7 @@ function renderCategoryPage(key){
   const c = catByKey(key);
 
   if(!c){
-    renderHome();
+    renderNotFound(key);
     return;
   }
 
@@ -410,14 +408,15 @@ function renderCategoryPage(key){
     </a>
 </div>
 
-        <div class="article-grid">
+        <div class="article-grid nation-grid">
 
             ${arts.map(a=>`
-
+                <div class="nw-tile" style="--nc:${a.accentColor||'#1F6BFF'}">
                 <a class="article-card nation-card${isAdmin && a.admin ? ' admin-article' : ''}" href="#/article/${a.id}" style="--nc:${a.accentColor||'#1F6BFF'}">
 
-                    <div class="article-card-title">
-                        ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
+                    ${typeof nationWindow === 'function' ? nationWindow(a) : ''}
+                    <div class="article-card-title nw-name">
+                        ${a.flagUrl ? `<img class="nw-flag" src="${a.flagUrl}" alt="" width="45" height="30" loading="lazy" decoding="async">` : ''}<span>${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}</span>
                     </div>
 
                     <div class="article-card-lede">
@@ -425,44 +424,14 @@ function renderCategoryPage(key){
                     </div>
 
                 </a>
-
+                <a class="nw-enter" href="#/room/${a.id}" aria-label="${a.title}の部屋に入る">部屋に入る</a>
+                </div>
             `).join("")}
 
         </div>
     `;
 
 }else if(c.renderMode==="history"){
-
-    /* 歴史の記事を時代順に並べ、時代ごとに見出しで区切る（2026.10.27）。
-       ここに無い歴史記事は、最後の「時代をまたぐ資料」に自動で入る。 */
-    const HISTORY_ERAS = [
-      { name:'はじめに', years:'', ids:['calendar-eras'] },
-      { name:'統合暦以前', years:'約30万年前〜統合暦000年', ids:['ancient-civilization','tenyoku-mon','modern-civilization','mikaminoyama-incident','modern-strange-records','ice-age','frostan-civilization','modern-excavation'] },
-      { name:'再始動期', years:'000〜199年頃', ids:['human-civilization-restart','laroneia','hillronde','ferres-nigra'] },
-      { name:'スチームパンク時代', years:'200〜463年', ids:['steam-punk-era','gear-war','blood-altar'] },
-      { name:'戦後復興時代', years:'464〜899年頃', ids:['garhyura-foundation','gara-hirusu','orgaron-military-abandonment','wolputas-spinophen-development','orgaron-cultural-shift','orgaron-figures','tasumenio-foundation'] },
-      { name:'世界復興以後', years:'900〜1499年頃', ids:['ship-sinking-incident','sanrudo-triad-balance'] },
-      { name:'宇宙・変異体の時代', years:'1958年〜現在', ids:['space-territory-dispute'] },
-      { name:'時代をまたぐ資料', years:'', ids:[] }
-    ];
-    const histAll = ARTICLES.filter(a=>a.cat==="history");
-    const placed = new Set();
-    HISTORY_ERAS.forEach(e => e.ids.forEach(id => placed.add(id)));
-    const eraGroups = HISTORY_ERAS.map((e, i) => ({
-      name: e.name, years: e.years,
-      list: (i === HISTORY_ERAS.length - 1)
-        ? histAll.filter(a => !placed.has(a.id))
-        : e.ids.map(id => histAll.find(a => a.id === id)).filter(Boolean)
-    })).filter(g => g.list.length);
-    const histCard = a => `
-                <a class="article-card${isAdmin && a.admin ? ' admin-article' : ''}" href="#/article/${a.id}">
-                    <div class="article-card-title">
-                        ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
-                    </div>
-                    <div class="article-card-lede">
-                        ${a.lede}
-                    </div>
-                </a>`;
 
     body = `
         ${note}
@@ -474,13 +443,7 @@ function renderCategoryPage(key){
 </div>
 
 
-        ${eraGroups.map(g => `
-        <section class="history-era">
-            <h2 class="history-era-title">${g.name}${g.years ? `<span class="history-era-years">${g.years}</span>` : ''}</h2>
-            <div class="article-grid">
-                ${g.list.map(histCard).join("")}
-            </div>
-        </section>`).join("")}
+        ${faceHistory()}
     `;
 
 }else if(c.renderMode==="life"){
@@ -508,25 +471,7 @@ function renderCategoryPage(key){
 
 </div>
 
-        <div class="article-grid">
-
-            ${arts.map(a=>`
-
-                <a class="article-card${isAdmin && a.admin ? ' admin-article' : ''}" href="#/article/${a.id}">
-
-                    <div class="article-card-title">
-                        ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
-                    </div>
-
-                    <div class="article-card-lede">
-                        ${a.lede}
-                    </div>
-
-                </a>
-
-            `).join("")}
-
-        </div>
+        ${catGrouped(key, arts)}
     `;
 
 }else if(key === "creature"){
@@ -587,26 +532,7 @@ function renderCategoryPage(key){
 
         ${filterButtons}
 
-        <div class="article-grid">
-
-          ${arts.map(a=>`
-
-            <a class="article-card${isAdmin && a.admin ? ' admin-article' : ''}"
-               href="#/article/${a.id}">
-
-              <div class="article-card-title">
-                ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
-              </div>
-
-              <div class="article-card-lede">
-                ${a.lede}
-              </div>
-
-            </a>
-
-          `).join("")}
-
-        </div>
+        <div class="article-grid fc-grid">${arts.map(creatureCard).join("")}        </div>
       `;
 
     }
@@ -653,25 +579,7 @@ function renderCategoryPage(key){
 
         ${cultureActions}
 
-        <div class="article-grid">
-
-            ${arts.map(a=>`
-
-                <a class="article-card${isAdmin && a.admin ? ' admin-article' : ''}" href="#/article/${a.id}">
-
-                    <div class="article-card-title">
-                        ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
-                    </div>
-
-                    <div class="article-card-lede">
-                        ${a.lede}
-                    </div>
-
-                </a>
-
-            `).join("")}
-
-        </div>
+        ${catGrouped(key, arts)}
       `;
 
     }
@@ -696,6 +604,9 @@ function renderCategoryPage(key){
         <div class="category-actions org-entry">
           <a class="btn btn-ghost" href="#/diagnosis">企業適性診断</a>
           <a class="btn btn-ghost" href="#/market">世界株価</a>
+        </div>` : key === 'mutant' ? `
+        <div class="category-actions mutant-entry">
+          <a class="btn btn-ghost" href="#/diagnosis/giir">リンクチン測定</a>
         </div>` : '';
 
       body = `
@@ -703,26 +614,7 @@ function renderCategoryPage(key){
 
         ${orgActions}
 
-        <div class="article-grid">
-
-          ${arts.map(a=>`
-
-            <a class="article-card${isAdmin && a.admin ? ' admin-article' : ''}"
-               href="#/article/${a.id}">
-
-              <div class="article-card-title">
-                ${isAdmin && a.admin ? '<span class="admin-article-label">ADMIN</span>' : ''}${a.title}
-              </div>
-
-              <div class="article-card-lede">
-                ${a.lede}
-              </div>
-
-            </a>
-
-          `).join("")}
-
-        </div>
+        ${key === 'substance' ? faceSubstance(arts) : key === 'mutant' ? faceMutant(arts) : key === 'law' ? faceLaw(arts) : catGrouped(key, arts)}
       `;
 
     }
@@ -765,8 +657,10 @@ function renderCategoryPage(key){
     <div class="wrap"
          style="padding-top:8px;padding-bottom:100px;">
 
+      <div class="cat-top"></div>
+
       ${(() => {
-        if(c.renderMode === 'glossary') return '';
+        if(c.renderMode === 'glossary' || ['nation', 'history', 'creature'].includes(key) || CAT_GROUPS[key] || articlesInCat(key).length < 20) return '';   // 少ない分類と、小見出しのある分類では、すぐ下の一覧と重なるので出さない
         const pk = catPeek(c, 3).filter(p => p.id);
         if(pk.length < 3) return '';
         return `<div class="featured"><div class="featured-title">読みどころ</div><div class="featured-row">${
@@ -779,6 +673,12 @@ function renderCategoryPage(key){
     </div>
 
   `;
+
+  bindFaces();
+  // 入口ボタンは、読みどころより先に置く
+  const top = document.querySelector('#app .cat-top'), act = document.querySelector('#app .wrap > .category-actions');
+  if(top) act ? top.replaceWith(act) : top.remove();
+  document.querySelectorAll('#app .cat-jump button').forEach(b => b.addEventListener('click', () => { const s = document.getElementById(b.dataset.to); if(s) s.scrollIntoView({ behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start' }); }));
 
 }
 
@@ -812,6 +712,7 @@ function renderHistoryPage(title, subtitle, body, breadcrumbText){
 
   `;
 
+  bindFaces();
 }
 
 function renderHistoryArticles(){
@@ -1188,11 +1089,12 @@ function renderHistoryTimeline(){
   }else{
 
     body = `
+      ${eraBand()}
       ${filterButtons}
 
       <div class="timeline-list">
 
-        ${filteredTimeline.map(ev=>`
+        ${filteredTimeline.map((ev, i)=>`${i === 0 || mcEraKey(ev) !== mcEraKey(filteredTimeline[i - 1]) ? mcEraHead(mcEraKey(ev)) : ''}
 
           <div class="timeline-item">
 
@@ -1214,6 +1116,7 @@ function renderHistoryTimeline(){
               <div class="timeline-desc">
                 ${ev.desc}
               </div>
+              ${timelineLinksHtml(ev)}
 
             </div>
 
@@ -1519,6 +1422,12 @@ function articleCrumbs(a, c){
   return `<a href="#/category/${oc.key}">${oc.name}</a><span>/</span><a href="${articleOriginKey}">${o.label}</a><span>/</span>`;
 }
 
+/* 管理者用設定の開け閉め。最後の状態を覚える */
+function adminNotesOpen(v){
+  try { if(v === undefined) return localStorage.getItem('moonCoreAdminOpen') === '1'; localStorage.setItem('moonCoreAdminOpen', v ? '1' : '0'); } catch(e){}
+  return false;
+}
+
 function renderArticlePage(id){
 
   const a = articleById(id);
@@ -1527,7 +1436,7 @@ function renderArticlePage(id){
     setBackgroundTheme(a.cat);
   }
   document.getElementById('home-hero').style.display = 'none';
-  if(!a){ renderHome(); return; }
+  if(!a){ renderNotFound(id); return; }
 
   // 背景テーマを切り替える
   CATEGORIES.forEach(c => {
@@ -1538,17 +1447,18 @@ function renderArticlePage(id){
 
   const c = catByKey(a.cat);
 
-const toc = a.sections.map(s => `<a href="#${s.id}">${s.title}</a>`).join('');
+const doc = typeof mcDocument === 'function' ? mcDocument(a) : null;   // 書類の形で見せる記事（documents.js）
+const toc = (doc ? doc.sections : a.sections).map(s => `<a href="#${s.id}">${s.title}</a>`).join('');
 const miniCats = CATEGORIES.map(cc => `<a href="#/category/${cc.key}" class="${cc.key===a.cat?'active':''}">${cc.name}</a>`).join('');
-const sectionsHtml = a.sections.map(s => `<h2 id="${s.id}">${s.title}</h2>${renderBlocks(s.blocks)}`).join('');
+const sectionsHtml = doc ? doc.html : a.sections.map(s => `<h2 id="${s.id}">${s.title}</h2>${renderBlocks(s.blocks)}`).join('');
 
 const adminSectionsHtml = isAdmin && a.admin?.sections
-  ? `<div class="admin-section-block">
-       <span class="admin-section-badge">ADMIN — 管理者用設定</span>
+  ? `<details class="admin-section-block"${adminNotesOpen() ? ' open' : ''} ontoggle="adminNotesOpen(this.open)">
+       <summary><span class="admin-section-badge">ADMIN — 管理者用設定</span><span class="admin-section-count">非公開のメモ　${a.admin.sections.length}項目</span></summary>
        ${a.admin.sections.map(s =>
          `<h2 id="${s.id}">${s.title}</h2>${renderBlocks(s.blocks)}`
        ).join('')}
-     </div>`
+     </details>`
   : '';
 
 // related が無い・不足している記事でも、自動補完して関連記事を表示する。
@@ -1561,7 +1471,7 @@ const related = validRelated.map(relatedChip).join('');
   const flagHtml = isNation ? `<div class="flag-box">${a.flagUrl ? `<img src="${a.flagUrl}" alt="${a.title}の国旗" onerror="this.parentElement.innerHTML='国旗&lt;br&gt;（未設定）'">` : '国旗<br>（未設定）'}</div>` : '';
   const imageHtml = a.image ? `<div class="article-hero-image-wrap"><img class="article-hero-image" src="${a.image}" alt="${a.title}" onerror="this.parentElement.style.display='none'"></div>` : '';
 
-const creatureImageHtml = a.imageUrl ? `<div class="creature-icon-wrap"><img class="creature-icon-image" src="${a.imageUrl}" alt="${a.title}" onerror="this.parentElement.style.display='none'"></div>` : '';
+const mark = articleCrest(a), creatureImageHtml = '';
 
   document.getElementById('app').innerHTML = `
     <div class="page-header ${isNation?'nation-page':''}"${accentStyle}>
@@ -1571,13 +1481,13 @@ const creatureImageHtml = a.imageUrl ? `<div class="creature-icon-wrap"><img cla
         ${articleCrumbs(a, c)}
         <span style="color:var(--text-primary)">${a.title}</span>
       </div>
-      <div class="title-block fade-seq">
+      <div class="title-block fade-seq${mark ? ' has-mark' : ''}">
         ${isNation ? `<div class="nation-header-row">${flagHtml}<div>` : ''}
-        <span class="cat-badge">${c.name}</span>
+        ${mark ? `<div class="ar-mark">${mark}</div>` : ''}<span class="cat-badge">${c.name}</span>
         <h1>${a.title}</h1>
         <p class="lede">${a.lede}</p>
         <div class="meta-row"><span>更新日：文明統合暦 ${a.updated}</span><span>カテゴリ：${c.name}</span></div>
-        ${isNation ? `</div></div>` : ''}
+        ${isNation ? `</div></div>${typeof nationWindowHead === 'function' ? nationWindowHead(a) : ''}` : ''}
       </div>
       ${isNation ? '' : creatureImageHtml}
 ${imageHtml}
@@ -1594,7 +1504,9 @@ ${imageHtml}
         </div>
       </aside>
       <div class="article-content">
-<div class="content-card">
+${typeof articleTryLinks === 'function' ? articleTryLinks(a) : ''}
+${substanceStage(a)}
+<div class="content-card${doc ? ' dc dc-' + doc.kind : ''}">
   ${sectionsHtml}
   ${adminSectionsHtml}
 
@@ -1605,8 +1517,11 @@ ${imageHtml}
 
         <a class="back-top-link" href="#/">← 資料集トップへ戻る</a>
       </div>
+      ${validRelated.length ? `<aside class="article-rail" aria-label="つながる記事"><div class="rail-title">つながる記事</div>${validRelated.slice(0, 6).map(articleById).filter(Boolean).map(r => `<a href="#/article/${r.id}" style="--rc:${r.accentColor || catByKey(r.cat).color}"><b>${r.title}</b><small>${catByKey(r.cat).name}</small></a>`).join('')}</aside>` : ''}
     </div>`;
   initScrollSpy();
+  if(doc && doc.bind) doc.bind(document.querySelector('#app .dc'));
+  bindFaces();
 }
 
 
@@ -1996,6 +1911,63 @@ function openRandomArticle(){
   location.replace('#/article/' + pick.id);
 }
 
+/* 戻ったときに、前に見ていた高さへ帰る。履歴の1件ごとに番号をつけ、高さを覚えておく */
+const SCROLL_POS = {};
+let scrollKey = null;
+try { Object.assign(SCROLL_POS, JSON.parse(sessionStorage.getItem('moonCoreScroll') || '{}')); history.scrollRestoration = 'manual'; } catch(e){}
+window.addEventListener('scroll', () => { if(scrollKey) SCROLL_POS[scrollKey] = Math.round(window.scrollY); }, { passive:true });
+window.addEventListener('pagehide', () => { try { sessionStorage.setItem('moonCoreScroll', JSON.stringify(SCROLL_POS)); } catch(e){} });
+function settleScroll(){
+  let y = 0;
+  try {
+    const st = history.state;
+    if(st && st.mc){ scrollKey = st.mc; y = SCROLL_POS[scrollKey] || 0; }
+    else { scrollKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); history.replaceState({ mc:scrollKey }, ''); }
+  } catch(e){}
+  window.scrollTo({ top:y, behavior:'instant' });
+  if(y) requestAnimationFrame(() => window.scrollTo({ top:y, behavior:'instant' }));
+}
+/* 目次などのページ内リンク：URLを変えずに、その場所まで動く（戻るボタンが効かなくなるのを防ぐ） */
+document.addEventListener('click', e => {
+  const l = e.target.closest && e.target.closest('a[href^="#"]');
+  if(!l || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const h = l.getAttribute('href');
+  if(h.length < 2 || h.startsWith('#/')) return;
+  const t = document.getElementById(decodeURIComponent(h.slice(1)));
+  if(!t) return;
+  e.preventDefault();
+  const top = t.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 76) - 18;
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top, behavior:still ? 'instant' : 'smooth' });
+});
+
+/* ブラウザのタブに出す名前 */
+const SITE_TITLE = document.title;
+function setTabTitle(){
+  const home = ['', '#', '#/'].includes(location.hash), h = document.querySelector('#app h1');
+  document.title = !home && h && h.textContent.trim() ? h.textContent.trim() + '｜MOON CORE' : SITE_TITLE;
+}
+
+/* 記録にない場所を開いたとき。よく似た名前の記事があれば挙げる */
+function renderNotFound(ref){
+  setBackgroundTheme(null);
+  document.getElementById('home-hero').style.display = 'none';
+  let q = ref || ''; try { q = decodeURIComponent(q); } catch(e){}
+  q = q.slice(0, 40);
+  const near = q ? ARTICLES.map(a => ({ a, d:Math.min(levenshteinJS(q.toLowerCase(), a.id.toLowerCase()) / Math.max(q.length, a.id.length), levenshteinJS(q, a.title) / Math.max(q.length, a.title.length)) }))
+    .filter(x => x.d < .55).sort((x, y) => x.d - y.d).slice(0, 4).map(x => x.a) : [];
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <section class="nf-page">
+      <svg class="nf-art" viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96"/><circle cx="110" cy="110" r="66"/><circle cx="110" cy="110" r="36" stroke-dasharray="3 9"/><path class="nf-sweep" d="M110 110L110 14A96 96 0 0 1 193 62Z"/></svg>
+      <h1>この記録は見つかりません</h1>
+      <p>資料集のどこを探しても、<b class="nf-ref"></b>に当たる記録がありませんでした。名前が変わったか、まだ書かれていないのかもしれません。</p>
+      ${near.length ? `<div class="nf-near"><h2>近い名前の記録</h2><div class="related-links">${near.map(a => relatedChip(a.id)).join('')}</div></div>` : ''}
+      <div class="nf-act"><button type="button" class="btn btn-primary" onclick="openSearch()">資料集を検索する</button><a class="btn btn-ghost" href="#/articles">全記事一覧</a><a class="btn btn-ghost" href="#/">ホームへ戻る</a></div>
+    </section>`;
+  app.querySelector('.nf-ref').textContent = q ? '「' + q + '」' : 'この場所';
+}
+
 function router(){
 
   const hash = location.hash;
@@ -2009,6 +1981,19 @@ if(hash === '#/articles'){
   setBackgroundTheme(null);
   document.getElementById('home-hero').style.display = 'none';
   renderNationDiagnosisPage(document.getElementById('app'));
+
+} else if(hash === '#/port' || hash.startsWith('#/port/') || hash === '#/play'){
+
+  setBackgroundTheme(null);
+  document.getElementById('home-hero').style.display = 'none';
+  if(hash === '#/play') renderPlayPage(document.getElementById('app'));
+  else renderPortPage(document.getElementById('app'), hash.slice(7));
+
+} else if(hash === '#/diagnosis/giir'){
+
+  setBackgroundTheme(null);
+  document.getElementById('home-hero').style.display = 'none';
+  renderGiirScan(document.getElementById('app'));
 
 } else if(hash === '#/diagnosis'){
 
@@ -2096,6 +2081,10 @@ if(hash === '#/articles'){
 
     renderHome();
 
+} else if(hash.startsWith('#/')){
+
+    renderNotFound(hash.slice(2));
+
 } else {
 
     // ページ内アンカー（目次リンクなど）は無視
@@ -2103,7 +2092,8 @@ if(hash === '#/articles'){
 
 }
 
-  window.scrollTo({ top:0, behavior:'auto' });
+  setTabTitle();
+  settleScroll();
 
 }
 

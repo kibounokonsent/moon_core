@@ -11,11 +11,12 @@
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- 設定（既定：効果音オン・環境音オン） ----
-  let prefs = { sfx:true, amb:true, vol:.7 };
+  let prefs = { sfx:true, amb:true, bgm:null, vol:.7 };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){}
+  if(prefs.bgm === null) prefs.bgm = prefs.amb;   // 前からの設定を引き継ぐ
   function savePrefs(){ try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch(e){} }
 
-  let ctx = null, master, sfxBus, ambBus, comp, noiseWhite, noisePink, noiseBrown;
+  let ctx = null, master, sfxBus, ambBus, bgmBus, comp, noiseWhite, noisePink, noiseBrown;
   let unlocked = false;
 
   /* ---------------- 下準備 ---------------- */
@@ -36,6 +37,12 @@
     return buf;
   }
 
+  function makeHall(){
+    const len = Math.floor(ctx.sampleRate * 2.2), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for(let c = 0; c < 2; c++){ const d = buf.getChannelData(c); let lp = 0; for(let i = 0; i < len; i++){ const k = i / len; lp += (Math.random() * 2 - 1 - lp) * (.5 - k * .38); d[i] = lp * Math.pow(1 - k, 3.2) * (i < 900 ? i / 900 : 1); } }
+    return buf;
+  }
+
   function init(){
     if(ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -46,6 +53,9 @@
     master = ctx.createGain(); master.gain.value = prefs.vol;
     sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? .9 : 0;
     ambBus = ctx.createGain(); ambBus.gain.value = prefs.amb ? .8 : 0;
+    bgmBus = ctx.createGain(); bgmBus.gain.value = prefs.bgm ? 1 : 0;
+    const hall = ctx.createConvolver(), wet = ctx.createGain(); hall.buffer = makeHall(); wet.gain.value = .5;   // 部屋の響き（BGMだけ）
+    bgmBus.connect(master); bgmBus.connect(hall); hall.connect(wet); wet.connect(master);
     sfxBus.connect(master); ambBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
     noiseWhite = makeNoise('white'); noisePink = makeNoise('pink'); noiseBrown = makeNoise('brown');
     return true;
@@ -70,7 +80,7 @@
 
   // 柔らかい単音（ガラスのような明るい音）
   function tone(freq, t, dur, vol, type, bus, opts){
-    opts = opts || {};
+    if(freq > 15000) return; opts = opts || {};
     const o = ctx.createOscillator(); o.type = type || 'sine';
     o.frequency.setValueAtTime(freq, t);
     if(opts.glide) o.frequency.exponentialRampToValueAtTime(opts.glide, t + dur * .6);
@@ -121,12 +131,12 @@
     },
     hover(){ // 触れたとき：ごく小さな2音の光
       const t = now(); if(t - lastHover < .06) return; lastHover = t;
-      tone(2637, t, .05, .016, 'sine');
-      tone(3951, t + .018, .05, .009, 'sine');
+      tone(2637, t, .07, .036, 'sine');
+      tone(3951, t + .018, .06, .018, 'sine');
     },
     hoverMap(){ // 地図の国に触れたとき：少し低い柔らかな音
       const t = now(); if(t - lastHover < .06) return; lastHover = t;
-      tone(1318, t, .12, .02, 'sine', null, { glide:1568 });
+      tone(1318, t, .14, .042, 'sine', null, { glide:1568 });
     },
     open(){ // 資料が開く：上昇するガラスのアルペジオ＋シュッ
       const t = now() + .01;
@@ -156,6 +166,25 @@
       tone(mtof(m + 7), t + .04, .55, .035, 'triangle', out);
       tone(mtof(m + 12), t + .08, .4, .02, 'sine', out);
     },
+    haloOn(){ // Haloをつける：左右の耳元で小さく留まり、音が開ける
+      const t = now() + .01;
+      click(t + .4, sfxBus, .16, 2400, 3, .05, -.8); click(t + .46, sfxBus, .16, 2100, 3, .05, .8);
+      const out = echoBus(.19, .3, .4);
+      tone(mtof(62), t + .55, 1.1, .05, 'triangle', out, { glide:mtof(74) });
+      [74, 81, 86].forEach((m, i) => tone(mtof(m), t + 1.1 + i * .09, .7, .045, 'sine', out, { pan:(i - 1) * .5 }));
+      whoosh(t + 1.05, .9, .03, 500, 4200);
+    },
+    haloOff(){ // 外す：音が閉じ、留め具がほどける
+      const t = now() + .01;
+      [86, 81, 74].forEach((m, i) => tone(mtof(m), t + i * .08, .28, .04, 'sine'));
+      whoosh(t, .5, .025, 3200, 420);
+      click(t + .72, sfxBus, .13, 1700, 3, .05, -.8); click(t + .76, sfxBus, .13, 1900, 3, .05, .8);
+    },
+    warp(){ // 転送：低い響きがふくらんで、遠くへ抜ける
+      const t = now() + .01, out = echoBus(.27, .42, .5);
+      tone(mtof(38), t, 2.6, .05, 'sine', out, { attack:.7, glide:mtof(45) }); tone(mtof(57), t + .3, 2.2, .018, 'triangle', out, { attack:.8, glide:mtof(69) });
+      whoosh(t + .2, 2.2, .032, 180, 2600);
+    },
     toggleOn(){
       const t = now() + .01;
       tone(mtof(76), t, .15, .06, 'sine'); tone(mtof(83), t + .07, .25, .06, 'sine');
@@ -179,22 +208,6 @@
     const g = ctx.createGain(); g.gain.value = depth;
     o.connect(g); g.connect(target); o.start();
     return o;
-  }
-  function pad(notes, out, vol, filterHz){ // ゆっくり揺れる明るい和音
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filterHz || 1400; lp.Q.value = .3;
-    const g = ctx.createGain(); g.gain.value = vol;
-    lp.connect(g); g.connect(out);
-    const nodes = [lfo(.05, (filterHz || 1400) * .35, lp.frequency)];
-    notes.forEach((m, i) => {
-      [-4, 4].forEach(det => {
-        const o = ctx.createOscillator(); o.type = i === 0 ? 'triangle' : 'sine';
-        o.frequency.value = mtof(m); o.detune.value = det + Math.random() * 3;
-        const og = ctx.createGain(); og.gain.value = .5 / notes.length;
-        o.connect(og); og.connect(lp); o.start(); nodes.push(o);
-        nodes.push(lfo(.07 + Math.random() * .08, .18 / notes.length, og.gain));
-      });
-    });
-    return nodes;
   }
   function wind(out, opts){ // 風：ピンクノイズを帯域で絞り、ゆっくり強弱
     const s = loopNoise(opts.brown ? noiseBrown : noisePink);
@@ -259,17 +272,13 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-  /* ---- 常に流れる背景：明るいSFの空気 ---- */
-  function startBase(){
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(ambBus);
-    const T = { timers:[], stops:[] };
-    const nodes = pad([60, 67, 71, 76], out, .16, 1200);
-    T.stops.push(every(6, 13, () => { // ときどき光る高い音
-      const m = pick([84, 86, 88, 91, 93]);
-      tone(mtof(m), now(), 2.4, .012, 'sine', out, { attack:.25, pan:rnd(-.6, .6) });
-    }, T.timers));
-    out.gain.linearRampToValueAtTime(1, now() + 2.5);
-    return { out, stop(){ stopLayer(out, nodes, T); } };
+  /* ---- BGM（曲は bgm.js） ---- */
+  const BGM_TRIM = { space:1.1, larliafrus:1.17, home:1.16, belnea:1.32, tasumenio:1.38, 'chiriludo-ailtsua':1.11, garhyura:2.04, 'fumora-skypill':1.29, maimok:1.17, kyuma:1.51, orgaron:1.74, sertcity:1.01, niporan:1.19, hubert:1.15, yuretsuea:1.43, sanrudo:1.55, history:1.3, ancient:0.99, wonhead:1.46, life:1.41, mutant:1.0, law:1.3, work:1.14, substance:1.12 };   // 曲ごとの大きさをそろえる（測った値から）
+  function startMusic(key){
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(bgmBus);
+    const m = window.MCBgm && MCBgm.create(ctx, out, key);
+    out.gain.linearRampToValueAtTime(BGM_TRIM[key] || 1, now() + 1.6);
+    return { key, stop(){ const t = now(); out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + 1.8); if(m) m.stop(); setTimeout(() => { try { out.disconnect(); } catch(e){} }, 2800); } };
   }
   function stopLayer(out, nodes, T){
     T.stops.forEach(f => f()); T.timers.forEach(clearTimeout);
@@ -385,29 +394,12 @@
       }, T.timers));
       return n;
     },
-    // 遠くの華やかな音楽：ワルツが風に乗って聞こえる（オルガロン）
-    music(out, T){
-      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700;
-      const g = ctx.createGain(); g.gain.value = .8; lp.connect(g);
-      const o = echoBusTo(out, .23, .35, .45); g.connect(o);
-      const beat = 60 / 132;
-      const MEL = [
-        [[0,72,1],[1,77,1],[2,81,1]], [[0,79,2],[2,77,1]], [[0,76,1],[1,77,1],[2,79,1]], [[0,72,3]],
-        [[0,74,1],[1,77,1],[2,82,1]], [[0,81,1.5],[1.5,79,.5],[2,77,1]], [[0,76,1],[1,79,1],[2,76,1]], [[0,77,3]]
-      ];
-      const CH = [[41,[65,69,72]],[36,[64,67,72]],[36,[64,67,70]],[41,[65,69,72]],
-                  [46,[65,70,74]],[41,[65,69,72]],[36,[64,67,70]],[41,[65,69,72]]];
-      let bar = 0;
-      T.stops.push(every(beat * 3, beat * 3, () => {
-        const t = now() + .05, i = bar++ % 8;
-        MEL[i].forEach(([b, m, d]) => {
-          tone(mtof(m), t + b * beat, d * beat * .95, .05, 'triangle', lp);
-          tone(mtof(m + 12), t + b * beat, .5, .015, 'sine', lp); // 鉄琴
-        });
-        tone(mtof(CH[i][0]), t, beat * .9, .07, 'sine', lp);
-        [1, 2].forEach(b => CH[i][1].forEach(m => tone(mtof(m), t + b * beat, beat * .5, .014, 'triangle', lp)));
-      }, T.timers));
-      return [...murmur(out, .025)];
+    // 運河の広場：人の気配、岸を打つ水、ときどき鐘（オルガロン。ワルツは bgm.js の曲）
+    plaza(out, T){
+      const w = bed(out, noisePink, 'bandpass', 900, .8, .05);
+      const n = [...w.nodes, lfo(.19, .03, w.g.gain), lfo(.13, 260, w.f.frequency)].concat(murmur(out, .06));
+      T.stops.push(every(14, 26, () => { const t = now(); [62, 69].forEach((m, i) => hit(t + i * 1.1, mtof(m), out, .035, 4.5, [1, 2, 2.4, 3, 4.2], -.4)); }, T.timers));
+      return n;
     },
     // お金：コインの音、ときどきレジ（サンルド）
     money(out, T){
@@ -514,6 +506,13 @@
       }, T.timers));
       return a.nodes;
     },
+    // 遺跡：空洞を抜ける風、落ちる小石、遠くで何かが共鳴する（古代文明）
+    ruin(out, T){
+      const n = wind(out, { freq:260, q:2.2, vol:.2, rate:.05, sweep:.35 }), o = echoBusTo(out, .31, .5, .6);
+      T.stops.push(every(6, 14, () => { const t = now(), p = rnd(-.7, .7); [0, rnd(.16, .24), rnd(.3, .38)].forEach((d, i) => click(t + d, o, .09 / (i + 1), rnd(1400, 2600), 5, .05, p)); }, T.timers));
+      T.stops.push(every(12, 24, () => [48, 55, 67].forEach((m, i) => tone(mtof(m), now() + i * .5, 7, .02, 'sine', o, { attack:2.2, pan:(i - 1) * .4 })), T.timers));
+      return n;
+    },
     // 法律：静かな部屋と、ときどき遠くの木槌
     law(out, T){
       const a = bed(out, noisePink, 'lowpass', 300, .3, .04);
@@ -538,7 +537,7 @@
   const NATION_SCENE = {
     larliafrus:'forest', belnea:'forest', tasumenio:'sea', 'chiriludo-ailtsua':'ice',
     'fumora-skypill':'sky', garhyura:'blizzard', maimok:'mist', sertcity:'data', hubert:'data',
-    yuretsuea:'workshop', kyuma:'gears', niporan:'city', orgaron:'music', sanrudo:'money', wonhead:'food'
+    yuretsuea:'workshop', kyuma:'gears', niporan:'city', orgaron:'plaza', sanrudo:'money', wonhead:'food'
   };
   // カテゴリーごとの情景音
   const CAT_SCENE = {
@@ -547,53 +546,60 @@
     world:null, nation:null, glossary:null
   };
 
-  function sceneForHash(h){
+  // 古代文明にかかわる記事と、時代ごとの記事
+  const ANCIENT = new Set(['ancient-civilization', 'tenyoku-mon', 'dragon-cave', 'dragon-book', 'ryu-no-ri-doctrine', 'god-and-the-world', 'hatenkurenbu', 'kogamichurch']);
+  const SPACE = new Set(['moon', 'space-development', 'mars-development', 'space-station', 'space-resources', 'interstellar-development', 'planet-designation', 'space-habitation', 'lsa', 'space-territory-dispute', 'dark-energy']);
+  const COLD = new Set(['ice-age', 'frostan-civilization', 'laroneia', 'garhyura-foundation', 'gara-hirusu', 'cold-sleep']);
+  const STEAM = new Set(['steam-punk-era', 'gear-war', 'hagurumaunion']);
+  // カテゴリーごとの曲
+  const CAT_BGM = { creature:'larliafrus', substance:'substance', tech:'work', org:'work', mutant:'mutant', life:'life', history:'history', culture:'history', law:'law' };
+
+  // いま開いている場所 → [情景音, 曲]
+  const nationPair = id => [NATION_SCENE[id] || null, id];
+  function placeForHash(h){
     let m;
     if((m = h.match(/^#\/article\/([^/?#]+)/))){
       const a = typeof articleById === 'function' ? articleById(m[1]) : null;
-      if(!a) return null;
-      if(a.cat === 'nation') return NATION_SCENE[a.id] || null;
-      return CAT_SCENE[a.cat] || null;
+      if(!a) return [null, 'home'];
+      if(a.cat === 'nation') return nationPair(a.id);
+      if(ANCIENT.has(a.id)) return ['ruin', 'ancient'];
+      if(SPACE.has(a.id)) return [null, 'space'];
+      if(COLD.has(a.id)) return ['blizzard', 'garhyura'];
+      if(STEAM.has(a.id)) return ['gears', 'kyuma'];
+      return [CAT_SCENE[a.cat] || null, CAT_BGM[a.cat] || 'home'];
     }
-    if((m = h.match(/^#\/category\/([^/?#]+)/))) return CAT_SCENE[m[1]] || null;
-    if(h.startsWith('#/life')) return 'life';
-    if(h.startsWith('#/history')) return 'history';
-    if(h.startsWith('#/culture')) return 'culture';
-    if(h === '#/world-map') return 'sea';
-    return null;
+    if((m = h.match(/^#\/category\/([^/?#]+)/))) return [CAT_SCENE[m[1]] || null, CAT_BGM[m[1]] || 'home'];
+    if(h.startsWith('#/life')) return ['life', 'life'];
+    if(h.startsWith('#/history')) return ['history', 'history'];
+    if(h.startsWith('#/culture')) return ['culture', 'history'];
+    if(h === '#/world-map') return ['sea', 'home'];
+    if(h.startsWith('#/room') && typeof tdRoomNationId === 'function') return nationPair(tdRoomNationId(h.split('/')[2]));   // 部屋を直接開いたとき
+    return [null, 'home'];
   }
 
-  let base = null, scene = null, sceneKey = null, override = undefined;
+  let music = null, scene = null, override = null;
+  // 場所ごとの大きさをそろえる（測った値から）
+  const SCENE_TRIM = { ice:1.7, blizzard:0.56, mist:0.51, forest:0.75, sea:0.32, sky:1.36, plaza:2.14, workshop:2.09, city:0.5, gears:0.86, food:2.14, money:1.48, crystal:3.2, data:0.72, eerie:0.4, life:2.45, culture:1.8, history:1.66, law:3.2, office:3.13, ruin:1.6 };
   function startScene(key){
     const out = ctx.createGain(); out.gain.value = 0; out.connect(ambBus);
     const T = { timers:[], stops:[] };
     let nodes = [];
     try { nodes = SCENE[key](out, T) || []; } catch(e){ console.warn(e); }
-    out.gain.linearRampToValueAtTime(1.5, now() + 2.2);
-    return { key, out, stop(){ stopLayer(out, nodes, T); } };
+    out.gain.linearRampToValueAtTime(1.5 * (SCENE_TRIM[key] || 1), now() + 2.2);
+    return { key, stop(){ stopLayer(out, nodes, T); } };
   }
-  function updateAmbience(force){
+  function updateAmbience(){
     if(!ctx || !unlocked) return;
-    if(!prefs.amb){
-      if(base){ base.stop(); base = null; }
-      if(scene){ scene.stop(); scene = null; }
-      sceneKey = null; return;
-    }
-    if(!base) base = startBase();
-    const want = override !== undefined ? (override || null) : sceneForHash(location.hash);
-    if(want === sceneKey && (scene || !want) && !force) return;
-    if(scene){ scene.stop(); scene = null; }
-    sceneKey = want;
-    if(want && SCENE[want]) scene = startScene(want);
-    // 情景音があるときは、背景のSF音を少し下げて場所の音を聞かせる
-    base.out.gain.setTargetAtTime(scene ? .65 : 1, now() + .1, .8);
+    const [sc, bg] = override || placeForHash(location.hash), wantS = prefs.amb ? sc : null, wantB = prefs.bgm ? bg : null;
+    if((scene ? scene.key : null) !== wantS){ if(scene) scene.stop(); scene = wantS && SCENE[wantS] ? startScene(wantS) : null; }
+    if((music ? music.key : null) !== wantB){ if(music) music.stop(); music = wantB ? startMusic(wantB) : null; }
   }
 
   /* ---------------- ページの動きに合わせる ---------------- */
   let lastHash = location.hash;
   window.addEventListener('hashchange', () => {
     const h = location.hash;
-    override = undefined;
+    override = null;
     if(h.startsWith('#/article/')) play('open');
     else if(h !== lastHash) play('page');
     lastHash = h;
@@ -638,7 +644,9 @@
         <div class="snd-title">SOUND</div>
         <label class="snd-row"><span>効果音<small>タップ・資料を開く音</small></span>
           <input type="checkbox" id="snd-sfx" class="snd-switch"></label>
-        <label class="snd-row"><span>環境音<small>SFの空気と、場所ごとの音</small></span>
+        <label class="snd-row"><span>BGM<small>国や時代ごとの曲</small></span>
+          <input type="checkbox" id="snd-bgm" class="snd-switch"></label>
+        <label class="snd-row"><span>環境音<small>波や風、街のざわめき</small></span>
           <input type="checkbox" id="snd-amb" class="snd-switch"></label>
         <label class="snd-row snd-vol"><span>音量</span>
           <input type="range" id="snd-vol" min="0" max="100" step="1"></label>
@@ -647,15 +655,15 @@
     actions.insertBefore(wrap, actions.firstChild);
 
     const btn = wrap.querySelector('#snd-btn'), panel = wrap.querySelector('#snd-panel');
-    const cSfx = wrap.querySelector('#snd-sfx'), cAmb = wrap.querySelector('#snd-amb');
+    const cSfx = wrap.querySelector('#snd-sfx'), cAmb = wrap.querySelector('#snd-amb'), cBgm = wrap.querySelector('#snd-bgm');
     const vol = wrap.querySelector('#snd-vol'), mute = wrap.querySelector('#snd-mute');
 
     function render(){
-      const on = prefs.sfx || prefs.amb;
+      const on = prefs.sfx || prefs.amb || prefs.bgm;
       btn.innerHTML = on ? ICON_ON : ICON_OFF;
       btn.classList.toggle('is-off', !on);
       btn.setAttribute('aria-label', on ? 'サウンド設定（音あり）' : 'サウンド設定（消音中）');
-      cSfx.checked = prefs.sfx; cAmb.checked = prefs.amb;
+      cSfx.checked = prefs.sfx; cAmb.checked = prefs.amb; cBgm.checked = prefs.bgm;
       vol.value = Math.round(prefs.vol * 100);
       mute.textContent = on ? 'すべてオフ' : 'すべてオン';
     }
@@ -665,6 +673,7 @@
       const t = now();
       sfxBus.gain.setTargetAtTime(prefs.sfx ? .9 : 0, t, .05);
       ambBus.gain.setTargetAtTime(prefs.amb ? .8 : 0, t, .3);
+      bgmBus.gain.setTargetAtTime(prefs.bgm ? 1 : 0, t, .3);
       master.gain.setTargetAtTime(prefs.vol, t, .05);
       updateAmbience(false);
     }
@@ -678,12 +687,13 @@
 
     cSfx.addEventListener('change', () => { unlock(); prefs.sfx = cSfx.checked; apply(); if(prefs.sfx) play('toggleOn'); });
     cAmb.addEventListener('change', () => { unlock(); prefs.amb = cAmb.checked; apply(); });
+    cBgm.addEventListener('change', () => { unlock(); prefs.bgm = cBgm.checked; apply(); });
     vol.addEventListener('input', () => { unlock(); prefs.vol = vol.value / 100; apply(); });
     vol.addEventListener('change', () => play('tap'));
     mute.addEventListener('click', () => {
       unlock();
-      const on = prefs.sfx || prefs.amb;
-      prefs.sfx = !on; prefs.amb = !on; apply();
+      const on = prefs.sfx || prefs.amb || prefs.bgm;
+      prefs.sfx = prefs.amb = prefs.bgm = !on; apply();
       if(!on) play('toggleOn');
     });
     render();
@@ -696,7 +706,7 @@
     play,
     // 地図で国を選んだとき、その国の環境音に一時的に切り替える
     focusNation(id){
-      override = id ? (NATION_SCENE[id] || '') : undefined;
+      override = id ? nationPair(id) : null;
       updateAmbience(false);
     }
   };

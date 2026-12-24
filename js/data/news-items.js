@@ -304,3 +304,25 @@ NEWS_ITEMS.push({
   relatedNationIds: [],
   relatedHistoryIds: []
 });
+
+NEWS_ITEMS.push({
+  id: 'news-035',
+  title: 'モノクロスキューブから微弱な放射線　古代の遺物、いまも',
+  updated: '2026.12.18',
+  category: 'history',
+  text: '古代文明の遺跡で見つかる灰色の立方体「モノクロスキューブ」から、ごく弱い放射線が検出された。人の身体に影響が出る強さではないという。三十万年前の遺物になぜ残っているのかは分かっておらず、キューマの研究者が測定を続けている。',
+  relatedArticleIds: ['ancient-civilization'],
+  relatedNationIds: ['kyuma'],
+  relatedHistoryIds: []
+});
+
+NEWS_ITEMS.push({
+  id: 'news-036',
+  title: 'キューマ　古代の星図をすべて照合、月は一つも見つからず',
+  updated: '2026.12.22',
+  category: 'history',
+  text: 'キューマの研究チームが、これまでに発掘された古代文明の星図をすべて照合した。暗い星や惑星の動きまで記されている一方、月を描いたものは一枚もなかった。理由をめぐり、街の飲食店でも議論が続いている。',
+  relatedArticleIds: ['ancient-civilization', 'kyuma'],
+  relatedNationIds: ['kyuma'],
+  relatedHistoryIds: []
+});

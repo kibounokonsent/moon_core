@@ -1,0 +1,60 @@
+/* 取り寄せ台と立体映像（js/room-plus.js） */
+.rp-svg{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.ns-room{z-index:2;} /* 名前の札は、立体映像と台より手前 */
+/* 部屋の絵ができるまでは出さない */
+.rp-svg,.ns-room{transition:opacity .4s ease;}
+.rm-stage:empty~.rp-svg,.rm-stage:empty~.ns-room,.rm-stage.is-prep~.rp-svg,.rm-stage.is-prep~.ns-room{opacity:0;visibility:hidden;transition:none;}
+.rp-svg>svg{width:100%;height:100%;display:block;}
+.rp-tap{position:absolute;border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;}
+.rp-tap:focus-visible{outline:2px solid #7fe9ff;}
+.rp-lit{filter:url(#rpHand) brightness(var(--lit)) saturate(calc(.62 + var(--lit)*.4));}
+.rp-ring{fill:none;stroke:var(--l2);stroke-width:2;opacity:.6;transition:opacity .3s,stroke .3s;}
+.rp-led{fill:none;stroke:var(--l2);stroke-width:1.6;stroke-linecap:round;opacity:.75;}
+.rp-beam{opacity:0;transform-origin:0 -88px;transform:scaleX(.5);transition:opacity .35s,transform .5s;}
+.rp-item{visibility:hidden;}
+.rp-scan{stroke:var(--l1);stroke-width:2.4;opacity:0;filter:drop-shadow(0 0 5px var(--l2));}
+.rp-bit{fill:var(--l1);opacity:0;}
+.is-call .rp-ring,.is-out .rp-ring{opacity:1;stroke:var(--l1);}
+.is-call .rp-beam,.is-out .rp-beam{opacity:.9;transform:none;}
+.is-call .rp-item{visibility:visible;animation:rp-build 1.25s .55s linear both;}
+.is-call .rp-scan{animation:rp-line 1.25s .55s linear both;}
+.is-call .rp-bit{animation:rp-bit 1.1s calc(.2s + var(--i)*.1s) ease-out both;}
+@keyframes rp-build{from{clip-path:inset(100% -20px 0 -20px);filter:brightness(2.2) saturate(.4);}80%{filter:brightness(1.7) saturate(.6);}to{clip-path:inset(-60px -20px 0 -20px);filter:none;}}
+@keyframes rp-line{from{transform:translateY(-88px);opacity:1;}92%{opacity:1;}to{transform:translateY(-184px);opacity:0;}}
+@keyframes rp-bit{0%{opacity:0;}25%{opacity:1;}to{opacity:0;transform:translateY(-104px);}}
+.is-here .rp-item{visibility:visible;}
+.is-out .rp-item{visibility:visible;animation:rp-gone .85s ease-in both;}
+@keyframes rp-gone{from{clip-path:inset(-60px -20px 0 -20px);}30%{filter:brightness(1.8);}to{clip-path:inset(-60px -20px 100% -20px);filter:brightness(2.4);opacity:.3;}}
+.is-out .rp-bit{animation:rp-bit .8s calc(var(--i)*.04s) ease-in both;}
+.is-fail .rp-ring{stroke:#ff7d8c;animation:rp-blink .28s steps(1) 5;} .is-fail .rp-beam{animation:rp-blink .28s steps(1) 4;opacity:.35;}
+@keyframes rp-blink{50%{opacity:0;}}
+.rp-steam path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:0;filter:blur(2.4px);}
+.is-here .rp-steam path{animation:rp-steam 3.6s ease-in-out infinite;} .is-here .rp-steam path:nth-child(2){animation-delay:-1.3s;} .is-here .rp-steam path:nth-child(3){animation-delay:-2.4s;}
+@keyframes rp-steam{0%{opacity:0;transform:translateY(12px);}40%{opacity:.55;}100%{opacity:0;transform:translateY(-16px);}}
+.is-here .rp-glow{animation:rp-glow 4s ease-in-out infinite;} @keyframes rp-glow{50%{opacity:.78;}}
+
+.rp-get{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:14px 0 2px;}
+.rp-get p{margin:0;font-size:14.5px;line-height:1.7;color:var(--text-secondary);} .rp-get b{color:var(--text-primary);font-size:16px;} .rp-get a{color:var(--accent-signal);white-space:nowrap;}
+.rp-get .btn{min-height:44px;}
+
+/* 立体映像：本物の光。昼は薄く、夜は濃い */
+.rp-holo{opacity:var(--holo);}
+.rp-h{fill:none;stroke:var(--l2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--l3)) drop-shadow(0 0 9px var(--l3));}
+.rp-h text{fill:var(--l1);stroke:none;font-family:var(--font-head);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;}
+.rp-fill{fill:var(--l1);}
+.rp-cone{fill:url(#rpCone);} .rp-hot{fill:var(--l1);}
+.rp-sec{opacity:.3;stroke-width:1.5;} .rp-sec.is-on{opacity:1;stroke:var(--l1);stroke-width:2;}
+.rp-cat path:nth-child(2),.rp-leg{fill:color-mix(in srgb,var(--l2) 20%,transparent);}
+.rp-coin circle:first-child{fill:color-mix(in srgb,var(--l2) 20%,transparent);} .rp-turn path:first-child{fill:color-mix(in srgb,var(--l2) 18%,transparent);}
+.rp-float{animation:rp-float 5s ease-in-out infinite;} @keyframes rp-float{50%{translate:0 -5px;}}
+.rp-coin{animation:rp-coin 6s linear infinite;} .rp-turn{animation:rp-coin 10s linear infinite;} @keyframes rp-coin{0%{transform:scaleX(1);}25%{transform:scaleX(.06);}50%{transform:scaleX(1);}75%{transform:scaleX(.06);}100%{transform:scaleX(1);}}
+.rp-dash{animation:rp-dash 5s linear infinite;} @keyframes rp-dash{to{stroke-dashoffset:-68;}}
+.rp-walk{animation:rp-walk 34s linear infinite;} @keyframes rp-walk{from{transform:translateX(230px);}to{transform:translateX(980px);}}
+.rp-leg{transform-box:fill-box;transform-origin:50% 0;animation:rp-leg 1.1s ease-in-out infinite alternate;} .rp-leg.rp-b{animation-delay:-1.1s;} @keyframes rp-leg{from{transform:rotate(-15deg);}to{transform:rotate(15deg);}}
+.rp-tail{transform-box:fill-box;transform-origin:100% 100%;animation:rp-tail 2.4s ease-in-out infinite alternate;} @keyframes rp-tail{from{transform:rotate(-7deg);}to{transform:rotate(12deg);}}
+.rp-score{animation:rp-score 24s linear infinite;} @keyframes rp-score{to{transform:translateX(-400px);}}
+.rp-svg.is-paused *{animation-play-state:paused!important;}
+@media (max-width:760px){.rp-svg{inset:0 -16px;}}
+@media (prefers-reduced-motion:reduce){.rp-svg *{animation:none!important;}.is-call .rp-item{clip-path:none;}.rp-walk{transform:translateX(730px);}}
+
+.rp-turn+ellipse{fill:rgba(4,24,48,.18);} .rp-holo text{paint-order:stroke;stroke:rgba(4,24,48,.55);stroke-width:3px;}
