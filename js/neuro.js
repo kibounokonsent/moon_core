@@ -148,16 +148,18 @@
     raf = 0;
     const box = content(), cr = box && box.getBoundingClientRect();
     if(mode !== 'halo' || !cr || innerWidth - cr.right < 220){ clearNotes(); return; }
+    // 「つながる記事」が見えている間は、その下だけを使う（Haloのときは追従させず、読み進めると上へ抜ける）
+    const rail = document.querySelector('.article-rail'), rr = rail && rail.getClientRects().length ? rail.getBoundingClientRect() : null, top = Math.max(100, rr && rr.bottom > 0 ? rr.bottom + 20 : 0);
     const H = innerHeight, x = cr.right + 34, w = Math.min(230, innerWidth - x - 20), dt = Math.min(60, t - last); last = t;
     const at = a => { const r = a.getClientRects(); return r[r.length - 1] || a.getBoundingClientRect(); };
-    notes.forEach((n, id) => { const y = n.a.isConnected ? at(n.a).bottom : -1; if(y < H * .1 || y > H * .93) drop(id); });
+    notes.forEach((n, id) => { const y = n.a.isConnected ? at(n.a).bottom : -1; if(y < top || y > H * .93) drop(id); });
     if(notes.size < 3){
       const used = [...notes.values()].map(n => at(n.a).bottom);
       for(const a of box.querySelectorAll('a.autolink')){
         if(notes.size >= 3) break;
         const r = at(a), id = idOf(a.getAttribute('href'));
         if(r.bottom > H * .82) break;
-        if(r.bottom < H * .16 || notes.has(id) || a.closest('.admin-section-block') || used.some(u => Math.abs(u - r.bottom) < 96)) continue;
+        if(r.bottom < Math.max(H * .16, top + 14) || notes.has(id) || a.closest('.admin-section-block') || used.some(u => Math.abs(u - r.bottom) < 96)) continue;
         const art = articleById(id); if(!art) continue;
         const el = document.createElement('div'); el.className = 'ns-note'; el.innerHTML = `<b>${art.title}</b><span>${oneLine(art)}</span>`;
         notesEl.appendChild(el); notes.set(id, { el, path:mk('ns-thread'), a, y:r.bottom - 12 }); used.push(r.bottom);
@@ -166,9 +168,10 @@
     }
     // 言葉の高さへ、少し遅れてついてくる
     const list = [...notes.values()].map(n => ({ n, r:at(n.a) })).sort((p, q) => p.r.bottom - q.r.bottom);
-    let floor = 92, moving = false;
+    let floor = top, moving = false;
     list.forEach(({ n, r }) => {
       const goal = Math.max(floor, r.bottom - 14); floor = goal + n.el.offsetHeight + 16;
+      n.el.style.visibility = n.path.style.visibility = goal + n.el.offsetHeight > H - 8 ? 'hidden' : '';   // 下にはみ出すものは出さない
       n.y += (goal - n.y) * (reduce ? 1 : 1 - Math.pow(.988, dt)); if(Math.abs(goal - n.y) > .4) moving = true; else n.y = goal;
       n.el.style.width = w + 'px'; n.el.style.transform = `translate(${x}px,${n.y.toFixed(1)}px)`;
       n.path.setAttribute('d', `M${r.left} ${r.bottom + 1}H${cr.right + 10}L${x} ${(n.y + 13).toFixed(1)}`); n.path.style.opacity = '';
@@ -188,11 +191,11 @@
     sertcity:{ sky:null, m:[[622, 118, 'セルトタワー', '天井を抜けて、さらに上へ', 'sertcity', 'r'], [268, 318, 'アンドロイド', '待機中', 'android', 'l'], [118, 230, '情報設備', '外の天気に左右されない', '', 'r']] },
     hubert:{ sky:[742, 84], m:[[508, 168, '研究塔', '中央都市の真ん中に立つ', 'hubert', 'r'], [806, 424, '猫', '声をかけても、たぶん来ない', 'cat-culture', 'r'], [690, 478, '猫の寝床', '在室中', 'cat-culture', 'r']] },
     yuretsuea:{ sky:[790, 92], m:[[530, 152, 'ツェンタル・ネヘタ', '数百年、正確に動き続ける', 'yuretsuea', 'r'], [200, 290, 'オルン', '名前をもらった時計', 'yuretsuea', 'r'], [122, 128, '工具の壁', '直すための道具が揃う', '', 'r']] },
-    kyuma:{ sky:[420, 70], m:[[240, 118, '空中都市の遺構', '約30万年前', 'ancient-civilization', 'r'], [962, 176, '天翼紋の拓本', '意味は分かっていない', 'tenyoku-mon', 'r'], [276, 344, '発掘現場', '見つかれば、工事は止まる', 'kyuma', 'r']] },
+    kyuma:{ sky:[470, 52], m:[[240, 118, '空中都市の遺構', '約30万年前', 'ancient-civilization', 'r'], [962, 176, '天翼紋の拓本', '意味は分かっていない', 'tenyoku-mon', 'r'], [276, 344, '発掘現場', '見つかれば、工事は止まる', 'kyuma', 'r']] },
     niporan:{ sky:[320, 84], m:[[402, 176, '東京', '八つの大都市の一つ', 'niporan', 'l'], [1030, 288, '龍教の言葉', '龍とは姿ではない、理である', 'dragon-religion', 'l'], [634, 474, '湯のみ', 'まだ温かい', '', 'r']] },
-    orgaron:{ sky:[430, 92], m:[[258, 104, 'バルベルクの塔', '監視塔を改めた芸術建築', 'orgaron', 'r'], [432, 250, 'フォルネータ大劇場', '運河の正面に建つ', 'orgaron', 'r'], [92, 420, '描きかけの絵', '窓の外と同じ運河', '', 'r']] },
+    orgaron:{ sky:[585, 92], m:[[258, 104, 'バルベルクの塔', '監視塔を改めた芸術建築', 'orgaron', 'r'], [432, 250, 'フォルネータ大劇場', '運河の正面に建つ', 'orgaron', 'r'], [92, 420, '描きかけの絵', '窓の外と同じ運河', '', 'r']] },
     sanrudo:{ sky:[565, 104], m:[[508, 150, '黄金区域', '欲望と熱狂の街並み', 'sanrudo', 'l'], [840, 190, '白金区域', '信用と契約の街並み', 'sanrudo', 'l'], [148, 292, '仮面', '今日はどれを選ぶか', '', 'r']] },
-    wonhead:{ sky:[200, 88], m:[[522, 132, '百層屋台街', '世界中の料理が集まる', 'wonhead', 'l'], [1016, 336, '蒸籠', '火を使わずに蒸す', '', 'r'], [300, 268, '屋台通り', '湯気の向こうに長机が続く', 'wonhead', 'r']] }
+    wonhead:{ sky:[200, 88], m:[[522, 132, '百層屋台街', '世界中の料理が集まる', 'wonhead', 'r'], [1016, 336, '蒸籠', '火を使わずに蒸す', '', 'r'], [300, 268, '屋台通り', '湯気の向こうに長机が続く', 'wonhead', 'r']] }
   };
   function room(how){
     const st = document.getElementById('rm-stage'); if(!st) return;
