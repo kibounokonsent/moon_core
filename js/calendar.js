@@ -38,7 +38,7 @@ function calendarToday() {
 
 // 国名 → 色（国家記事の accentColor）。全世界はサイトのアクセント色
 function calendarCountryColor(name) {
-    if (name === '全世界') return 'var(--accent-signal)';
+    if (name === '全世界') return '#1F6BFF';
     const a = (typeof ARTICLES !== 'undefined') ? ARTICLES.find(x => x.cat === 'nation' && x.title === name) : null;
     return (a && a.accentColor) || 'var(--text-tertiary)';
 }
@@ -120,6 +120,7 @@ function renderCalendarPage(container, openId) {
         </div>
 
         <section class="cal-wrap calendar-page">
+            <div class="cal-panel">
             <nav class="cal-year" id="calendar-year" aria-label="月を選ぶ"></nav>
 
             <div class="cal-toolbar">
@@ -133,9 +134,9 @@ function renderCalendarPage(container, openId) {
                     </button>
                 </div>
                 <button class="cal-today-btn" id="calendar-today">今日へ</button>
+                <div class="cal-filter" id="calendar-filter"></div>
             </div>
-
-            <nav class="cal-filter" id="calendar-filter" aria-label="国で絞り込む"></nav>
+            </div>
 
             <div class="cal-grid" id="calendar-grid"></div>
 
@@ -204,7 +205,6 @@ function renderYearStrip() {
     const el = document.getElementById('calendar-year');
     if (!el) return;
     const counts = CALENDAR_MONTH_LENGTHS.map((_, i) => getEventsForMonth(i + 1).length);
-    const max = Math.max(1, ...counts);
     const today = calendarToday();
 
     el.innerHTML = counts.map((n, i) => {
@@ -212,8 +212,7 @@ function renderYearStrip() {
         return `
             <button class="cal-year__m${m === calendarState.month ? ' is-active' : ''}${m === today.month ? ' is-now' : ''}" data-month="${m}" aria-label="${m}月（${n}件）">
                 <span class="cal-year__name">${m}月</span>
-                <span class="cal-year__count">${n}</span>
-                <span class="cal-year__bar"><i style="width:${(n / max * 100).toFixed(1)}%"></i></span>
+                <span class="cal-year__count">${n}件</span>
             </button>`;
     }).join('');
 
@@ -234,19 +233,11 @@ function renderCountryFilter() {
     const filterEl = document.getElementById('calendar-filter');
     if (!filterEl) return;
 
-    const countries = ['全て', ...getCalendarCountryList()];
-
-    filterEl.innerHTML = countries.map(c => `
-        <button
-            class="cal-chip${c === calendarState.country ? ' is-active' : ''}"
-            data-country="${c}"
-            style="--cc:${c === '全て' ? 'var(--accent-signal)' : calendarCountryColor(c)}"
-        >${c}</button>
-    `).join('');
-
-    filterEl.querySelectorAll('.cal-chip').forEach(btn => {
-        btn.addEventListener('click', () => filterCountry(btn.dataset.country));
-    });
+    // 国は一つだけ選ぶ。いつもは選んだ国だけを見せ、押すと全部の国が並ぶ
+    const items = ['全て', ...getCalendarCountryList()].map(c => `<button type="button" class="pk-i${c === calendarState.country ? ' is-active' : ''}" data-country="${c}" style="--nc:${c === '全て' ? 'var(--kl)' : calendarCountryColor(c)}">${c === '全て' ? 'すべての国' : c}</button>`).join('');
+    const now = calendarState.country;
+    filterEl.innerHTML = mcPicker(now === '全て' ? 'すべての国' : now, now === '全て' ? 'var(--kl)' : calendarCountryColor(now), items);
+    filterEl.querySelectorAll('.pk-i').forEach(btn => btn.addEventListener('click', () => { filterCountry(btn.dataset.country); filterEl.querySelector('.pk-b').focus({ preventScroll:true }); }));
 }
 
 function filterCountry(country) {
@@ -268,7 +259,7 @@ function renderCalendar() {
 
     const { month } = calendarState;
     const total = getEventsForMonth(month).length;
-    labelEl.innerHTML = `<span class="cal-month-label__ja">${month}月</span><span class="cal-month-label__en">${CALENDAR_MONTH_EN[month - 1]} ・ ${total} EVENTS</span>`;
+    labelEl.innerHTML = `<span class="cal-month-label__ja">${month}月</span><span class="cal-month-label__en">行事 ${total}件</span>`;
 
     const daysInMonth = getDaysInMonth(month);
     let cellsHtml = '';

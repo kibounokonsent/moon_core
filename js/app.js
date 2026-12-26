@@ -318,6 +318,7 @@ function renderHome(){
             <div class="section-title">カテゴリー</div>
             <div class="section-sub">CATEGORIES — ${CATEGORIES.length} SECTIONS</div>
           </div>
+          <div class="xg-total" id="xg-total"></div>
         </div>
         <div class="category-grid" id="category-grid">${grid}</div>
       </div>
@@ -774,6 +775,7 @@ function renderLifeNovels(){
    * （未指定のものは短編として扱う）
    */
   const novels = ARTICLES.filter(a => a.type === "novel");
+  mcMincho();
 
   const body = novels.length === 0
     ? `
@@ -1438,6 +1440,7 @@ function renderArticlePage(id){
   }
   document.getElementById('home-hero').style.display = 'none';
   if(!a){ renderNotFound(id); return; }
+  if(a.type === 'novel') mcMincho();
 
   // 背景テーマを切り替える
   CATEGORIES.forEach(c => {
@@ -1507,7 +1510,7 @@ ${imageHtml}
       <div class="article-content">
 ${typeof articleTryLinks === 'function' ? articleTryLinks(a) : ''}
 ${substanceStage(a)}
-<div class="content-card${doc ? ' dc dc-' + doc.kind : ''}">
+<div class="content-card${doc ? ' dc dc-' + doc.kind : ''}${a.type === 'novel' ? ' is-novel' : ''}">
   ${sectionsHtml}
   ${adminSectionsHtml}
 

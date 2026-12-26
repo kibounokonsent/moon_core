@@ -2,7 +2,7 @@
    探索演出：未来世界を「冒険している」感覚を作る
    - 起動シーケンス（1回／セッション）。準備が整うまで中身は一切見せない
    - 画面移動のたびに、資料が組み上がる（描画前に初期状態を設定するのでちらつかない）
-   - 現在地と探索率のHUD、探索済みの印、カテゴリーの探索メーター
+   - 全体とカテゴリーごとの探索の目盛り、探索済みの印
    - 背景を流れるデータ：いま見ている記事・カテゴリーの言葉が流れる
    - ヒーローの浮遊粒子とマウス視差
    すべて prefers-reduced-motion では動きを止める。
@@ -20,46 +20,14 @@
   const articleIdFromHash = h => { const m = h.match(/^#\/article\/([^/?#]+)/); return m ? m[1] : null; };
   const catKeyFromHash = h => { const m = h.match(/^#\/category\/([^/?#]+)/); return m ? m[1] : null; };
 
-  /* ---------- HUD ---------- */
-  const hud = document.createElement('div');
-  hud.className = 'hud';
-  hud.setAttribute('aria-hidden', 'true');
-  hud.innerHTML = '<span class="hud-label">現在地</span><span class="hud-loc"></span><span class="hud-sep"></span><span class="hud-label">探索</span><span class="hud-rate"></span><span class="hud-bar"><i></i></span>';
-  document.body.appendChild(hud);
-  const hudLoc = hud.querySelector('.hud-loc');
-  const hudRate = hud.querySelector('.hud-rate');
-  const hudBar = hud.querySelector('.hud-bar i');
+  /* ---------- 探索の目盛り ---------- */
+  // 十個の斜めの目盛り。一つでも読んでいれば一つは点き、全部読むまで十個目は点かない
+  const gauge = (done, all) => { const on = done >= all ? 10 : done ? Math.max(1, Math.min(9, Math.floor(done / all * 10))) : 0; return '<span class="xg" aria-hidden="true">' + Array.from({ length:10 }, (_, i) => `<i${i < on ? ' class="on"' : ''}></i>`).join('') + '</span>'; };
 
-  function locationText(){
-    const h = location.hash;
-    const aid = articleIdFromHash(h);
-    if(document.querySelector('#app .nf-page')) return '記録なし';
-    if(aid){ const a = articleById(aid); if(a){ const c = catByKey(a.cat); return (c ? c.name + ' / ' : '') + a.title; } }
-    const ck = catKeyFromHash(h);
-    if(ck){ const c = catByKey(ck); if(c) return c.name; }
-    if(h === '' || h === '#/' || h === '#') return 'ホーム';
-    if(h.startsWith('#/calendar')) return 'カレンダー';
-    if(h === '#/articles') return '全記事一覧';
-    if(h === '#/world-map') return '世界地図';
-    if(h.startsWith('#/room')) return '部屋';
-    if(h.startsWith('#/port')) return '転送港';
-    if(h === '#/credits') return 'クレジット';
-    if(h === '#/play') return '診断と測定';
-    if(h === '#/diagnosis') return '企業適性診断';
-    if(h === '#/diagnosis/giir') return 'リンクチン測定';
-    if(h === '#/diagnosis/svh') return 'SVH適性検査';
-    if(h === '#/diagnosis/survival') return '野外生存テスト';
-    if(h === '#/diagnosis/life') return '200年の人生';
-    if(h.startsWith('#/news')) return '世界ニュース';
-    if(h === '#/diagnosis/nation') return '国家適性診断';
-    if(h.startsWith('#/market')) return '世界株価';
-    return null;
-  }
-  function updateHud(){
-    const t = locationText();
-    if(t !== null) hudLoc.textContent = t;
-    hudRate.textContent = seen.size + ' / ' + ARTICLES.length;
-    hudBar.style.width = Math.min(100, seen.size / ARTICLES.length * 100).toFixed(1) + '%';
+  // 全体でどれだけ読んだか。ホームの「カテゴリー」の見出しの右に出す
+  function total(){
+    const el = document.getElementById('xg-total');
+    if(el) el.innerHTML = `<span>すべての記事　探索済み</span>${gauge(seen.size, ARTICLES.length)}<b>${seen.size} / ${ARTICLES.length}</b>`;
   }
 
   /* ---------- 探索済みの印とメーター ---------- */
@@ -75,9 +43,8 @@
       const ids = articlesInCat(key).map(a => a.id);
       if(!ids.length) return;
       const done = ids.filter(id => seen.has(id)).length;
-      card.style.setProperty('--fill', (done / ids.length).toFixed(3));
       const cnt = card.querySelector('.cat-count');
-      if(cnt) cnt.textContent = ids.length + '項目　探索済み ' + done;
+      if(cnt && cnt.dataset.done !== String(done)){ cnt.dataset.done = done; cnt.innerHTML = `<span>探索済み</span>${gauge(done, ids.length)}<b>${done} / ${ids.length}</b>`; }
     });
   }
 
@@ -123,15 +90,6 @@
   function playIn(){
     assemble();
     decode(document.querySelector('#app .title-block h1'));
-  }
-
-  /* ---------- スキャン演出 ---------- */
-  function scan(){
-    if(reduce) return;
-    const s = document.createElement('div');
-    s.className = 'scan';
-    document.body.appendChild(s);
-    setTimeout(() => s.remove(), 750);
   }
 
   /* ---------- 背景を流れるデータ：いまの記事・カテゴリーの言葉 ---------- */
@@ -264,6 +222,37 @@
     });
   }
 
+  /* ---------- 読み込みが済んでから見せる ----------
+     移動したら中身をいったん隠し、字と、画面に入る絵と、部屋の絵がそろってから、題名の文字化けと組み上がりを始める。
+     すぐ終わるときは読み込みの表示を出さない。長くても数秒で必ず開く */
+  const veil = document.createElement('div');
+  veil.className = 'ld'; veil.setAttribute('role', 'status');
+  veil.innerHTML = '<div class="ld-bars" aria-hidden="true">' + '<i></i>'.repeat(9) + '</div><span>読み込んでいます</span>';
+  document.body.appendChild(veil);
+  let turn = 0;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const ready = me => {
+    const h = innerHeight, box = document.getElementById(document.getElementById('app').childElementCount ? 'app' : 'home-hero');
+    const imgs = [...box.querySelectorAll('img')].filter(i => { const r = i.getBoundingClientRect(); return r.width && r.top < h && r.bottom > 0; });
+    const jobs = imgs.map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once:true }); i.addEventListener('error', r, { once:true }); }));
+    if(document.fonts) jobs.push(document.fonts.ready.catch(() => 0));
+    if(document.getElementById('rm-stage')) jobs.push((async () => { while(me === turn){ const s = document.getElementById('rm-stage'); if(!s || s.firstChild && !s.classList.contains('is-prep')) return; await pause(80); } })());
+    return Promise.all(jobs);
+  };
+  async function arrive(){
+    const me = ++turn;
+    root.classList.add('is-loading'); veil.classList.remove('is-on');
+    const slow = setTimeout(() => veil.classList.add('is-on'), 160);
+    await pause(30);
+    await Promise.race([ready(me), pause(document.getElementById('rm-stage') ? 4000 : 2500)]);
+    if(me !== turn){ clearTimeout(slow); return; }
+    clearTimeout(slow); veil.classList.remove('is-on');
+    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120); });
+    if(me !== turn) return;
+    playIn(); root.classList.remove('is-loading');
+    window.dispatchEvent(new Event('mcarrive'));
+  }
+
   /* ---------- 画面が切り替わった瞬間（描画の前）に初期状態を作る ---------- */
   let lastHash = location.hash;
   const app = document.getElementById('app');
@@ -273,16 +262,14 @@
     if(!isRoute(h)) return;
     const aid = articleIdFromHash(h);
     if(aid && articleById(aid) && !seen.has(aid)){ seen.add(aid); save(); }
-    updateHud();
+    total();
     decorate();
     if(h === lastHash) return;
     lastHash = h;
     if(root.classList.contains('booting')) return;
     stream.setContext();
-    scan();
-    playIn();
+    arrive();
   }).observe(app, { childList: true });
-  window.addEventListener('hashchange', () => setTimeout(updateHud, 40));
 
   /* ---------- 起動：準備が整ってから、最初の画面を組み上げる ---------- */
   function ungate(){ root.classList.remove('gate'); }
@@ -290,7 +277,7 @@
   function start(){
     const aid = articleIdFromHash(location.hash);
     if(aid && articleById(aid)){ seen.add(aid); save(); }
-    updateHud(); decorate();
+    total(); decorate();
     stream.setContext();
     heroFx();
   }
@@ -331,8 +318,7 @@
   } else {
     if(bootEl) bootEl.remove();
     root.classList.remove('booting');
-    assemble();                                  // 隠れている間に初期状態（透明）を作ってから表示する
     ungate();
-    decode(document.querySelector('#app .title-block h1'));
+    arrive();
   }
 })();

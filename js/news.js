@@ -44,7 +44,7 @@ function renderNewsPage(openId) {
             <button class="news-row" data-id="${n.id}">
                 <span class="news-row__date">${n.updated}</span>
                 <span class="news-row__title">${n.title}</span>
-                <span class="news-row__cat" style="color:${cat ? cat.color : 'var(--accent-signal)'}">
+                <span class="news-row__cat" style="--nc:${cat ? cat.color : 'var(--accent-signal)'}">
                     ${cat ? cat.name : n.category}
                 </span>
             </button>

@@ -50,7 +50,7 @@
 
   color:var(--text-primary);
 
-  font-family:'Noto Serif JP',serif;
+  font-family:var(--font-head);
   font-size:22px;
   font-weight:700;
 
@@ -118,7 +118,7 @@
 
   color:var(--text-primary);
 
-  font-family:'Noto Serif JP',serif;
+  font-family:var(--font-head);
   font-size:17px;
   font-weight:700;
 

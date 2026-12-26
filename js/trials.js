@@ -2,7 +2,7 @@
    診断と測定の続き
      #/diagnosis/svh      SVH適性検査（識別 → 状況判断 → 合否）
      #/diagnosis/survival 野外生存テスト（生物記事の内容で答えが決まる）
-     #/diagnosis/life     200年の人生（年齢を、この世界の人生に置き直す）
+     #/diagnosis/life     200年の人生（統合暦の人物か、近代文明の人類の年齢を、200年の人生で照合する）
    問題を足すときは SCENES / WILD に1件書き足すだけでよい。
    ========================================================================== */
 (function(){
@@ -194,29 +194,43 @@
   /* ==========================================================================
      200年の人生
      ========================================================================== */
-  const NOW = 2026, NOWSPAN = 84;   // 物語の「いま」（統合暦）と、現代日本の平均寿命のおおよそ
-  const STAGE = [[30, '学生', '学校教育は、30歳ごろまで続く。生まれる子が少ないので、社会全体で見守られている時期でもある。年齢を聞かれるのは、このころまで。'],
+  const NOW = 2026, OLDSPAN = 84;   // 物語の「いま」（統合暦）と、近代文明期の人類の寿命（現代日本の平均寿命のおおよそ）
+  const STAGE = [[6, '子ども', '学校へ上がる前の年ごろ。生まれる子が少ないので、社会全体で見守られている。'],
+    [30, '学生', '学校教育は、30歳ごろまで続く。生まれる子が少ないので、社会全体で見守られている時期でもある。年齢を聞かれるのは、このころまで。'],
     [100, '成長の途中', '学校は終わったが、一人前と見られるのは、まだ先になる。仕事を変えたり、留学したり、学校へ戻ったりしながら経験を積む。'],
     [180, '立派な大人', '百歳を過ぎて、ようやく「立派な大人」と受け止められる。ここから新しい仕事を始める人も珍しくない。'],
     [999, '高齢者', '見た目はまだ若い。寿命が近づくと、数か月のあいだに急に老いが進む。']];
   const stageOf = y => STAGE.find(s => y < s[0]);
-  window.renderLife200 = function(app){
-    shell(app, '200 YEARS', '200年の人生', 'この世界の平均寿命は、約200年。いまの年齢を入れると、その長さの中で、自分がどのあたりにいるかが分かる。');
-    $('#tr-box').innerHTML = `<form class="tr-age" id="tr-form"><label for="tr-n">いまの年齢</label><div><input id="tr-n" type="number" inputmode="numeric" min="1" max="120" required><span>歳</span><button type="submit" class="btn btn-primary">見る</button></div><small>入れた年齢は、どこにも保存しない。</small></form><div id="tr-life" aria-live="polite"></div>`;
-    $('#tr-form').addEventListener('submit', e => { e.preventDefault(); const v = Math.floor(+$('#tr-n').value); if(v >= 1 && v <= 120){ $('#tr-n').blur(); life(v); } });
+  /* 年齢の持ち主は二通り。統合暦の人物（物語の登場人物）はその年齢のまま、
+     近代文明の人類（読んでいる人）は、寿命200年の人生の同じ位置に置き直して見る */
+  const WHO = {
+    now:{ t:'統合暦の人物', s:'未来世界で暮らす人の年齢を入れる', max:250 },
+    old:{ t:'近代文明の人類', s:'およそ一万年前の人として、自分の年齢を入れる', max:120 }
   };
-  function life(age){
-    const big = Math.min(199, Math.round(age / NOWSPAN * 200)), s1 = stageOf(age), s2 = stageOf(big), born = NOW - big;
+  window.renderLife200 = function(app){
+    shell(app, '200 YEARS', '200年の人生', '統合暦の人類の平均寿命は、約200年。年齢を入れると、その長い人生のどのあたりにいるかを照合する。');
+    let who = 'now';
+    $('#tr-box').innerHTML = `<div class="tr-who" role="group" aria-label="だれの年齢か">${Object.entries(WHO).map(([k, w]) => `<button type="button" data-k="${k}"><b>${w.t}</b><small>${w.s}</small></button>`).join('')}</div>
+      <form id="tr-form"><div class="tr-fields"><label class="tr-name">名前（なくてもよい）<input id="tr-w" type="text" maxlength="20" autocomplete="off"></label><label class="tr-num">年齢<input id="tr-n" type="number" inputmode="numeric" min="1" required></label><button type="submit" class="btn btn-primary">照合する</button></div><small>入れた名前と年齢は、どこにも保存しない。</small></form><div id="tr-life" aria-live="polite"></div>`;
+    const bs = [...document.querySelectorAll('.tr-who button')], name = $('#tr-w'), num = $('#tr-n');
+    const set = k => { who = k; bs.forEach(x => x.setAttribute('aria-pressed', x.dataset.k === k)); name.parentElement.hidden = k !== 'now'; num.max = WHO[k].max; $('#tr-life').innerHTML = ''; };
+    bs.forEach(x => x.addEventListener('click', () => { if(who !== x.dataset.k){ num.value = ''; set(x.dataset.k); snd('select'); } num.focus({ preventScroll:true }); })); set(who);
+    $('#tr-form').addEventListener('submit', e => { e.preventDefault(); const v = Math.floor(+num.value); if(v >= 1 && v <= WHO[who].max){ num.blur(); life(who, v, name.value.trim()); } });
+  };
+  function life(who, age, name){
+    const old = who === 'old', big = old ? Math.min(199, Math.round(age / OLDSPAN * 200)) : age, s1 = stageOf(age), s2 = stageOf(big), born = NOW - big, at = Math.min(100, big / 2);
     const seen = TIMELINE.map(e => ({ y:+(/(\d{3,4})年/.exec(e.era) || [])[1], t:e.title, tag:e.tag })).filter(e => e.y > born && e.y <= NOW && ['技術', '宇宙', '災害', '文化', '科学'].includes(e.tag));
     const first = ['SNETの普及', 'ニューロシンク実用化', 'テレポーター世界普及', '2000年祭り', '関西変異災害', '火星都市開発開始', '移住可能惑星発見', 'アニマルボディ技術の登場', '子陽炉の実用化', 'ナノマシン普及', 'EIO初確認', '龍教の再解釈'];
-    const pick = seen.filter(e => first.includes(e.t)).slice(0, 6), mark = (y, l, c) => `<span class="${c || ''}" style="--p:${y / 2}%"><b>${y}</b>${l}</span>`;
+    const pick = seen.filter(e => first.includes(e.t)).slice(0, 6), mark = (y, l) => `<span style="--p:${y / 2}%"><b>${y}</b>${l}</span>`;
+    const safe = String(name || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), like = Math.max(1, Math.round(age / 200 * OLDSPAN));
     snd('open');
-    $('#tr-life').innerHTML = `<div class="tr-span"><div class="tr-track"><i style="width:${big / 2}%"></i><em style="left:${big / 2}%"><b>${big}歳</b></em></div><div class="tr-marks">${mark(30, '学校を終える')}${mark(100, '立派な大人')}${mark(180, '高齢者')}</div></div>
-      <h2>あなたは、この世界の${big}歳くらい</h2><p class="tr-stage"><b>${s2[1]}</b>${s2[2]}</p>
-      <p>いまの日本の平均寿命を約${NOWSPAN}年として、人生の同じ位置に置き直した年齢。</p>
-      ${s1 === s2 ? `<p>置き直さずに、${age}歳のままこの世界で暮らしていても、同じ「${s1[1]}」と見られる。</p>` : `<p>置き直さずに、${age}歳のままこの世界で暮らしていたら、まだ<b>「${s1[1]}」</b>。${s1[2]}</p>`}
-      ${pick.length ? `<h3 class="tr-h">この世界の${big}歳が、見てきたもの</h3><p>統合暦${born}年ごろの生まれ。ここでは生まれた年より、何が広まったころに育ったかで世代を語る。</p><ol class="tr-seen">${pick.map(e => `<li><span>${e.y}年</span><b>${e.t}</b><small>${e.y - born}歳のころ</small></li>`).join('')}</ol>` : ''}
-      <div class="gs-actions"><a class="btn btn-primary" href="#/article/age-perception">年齢観を読む</a><a class="btn btn-ghost" href="#/article/education-system">教育制度を読む</a><a class="btn btn-ghost" href="#/play">ほかの診断</a></div>`;
+    $('#tr-life').innerHTML = `<div class="tr-span"><div class="tr-track"><i style="width:${at}%"></i><em style="left:${at}%"><b>${big}歳</b></em></div><div class="tr-marks">${mark(30, '学校を終える')}${mark(100, '立派な大人')}${mark(180, '高齢者')}</div></div>
+      <h2>${old ? `近代文明の${age}歳は、統合暦の${big}歳くらい` : `${safe ? safe + '、' : ''}${age}歳。いまは「${s2[1]}」`}</h2><p class="tr-stage">${old ? `<b>${s2[1]}</b>` : ''}${s2[2]}</p>
+      ${old ? `<p>近代文明期の人類の寿命を約${OLDSPAN}年とみて、人生の同じ位置に置き直した年齢。</p>
+      <p>コールドスリープから覚めて、${age}歳のまま統合暦で暮らし始めたなら、${s1 === s2 ? `周りからも同じ「${s1[1]}」と見られる。` : `周りからは<b>「${s1[1]}」</b>と見られる。${s1[2]}`}</p>`
+      : `<p>${big > 200 ? '平均寿命の200年を越えて、まだ生きている。' : ''}近代文明期の人類に置き直すと、${like}歳くらいにあたる。</p>`}
+      ${pick.length ? `<h3 class="tr-h">${old ? `統合暦の${big}歳` : safe || `${age}歳の人`}が見てきたもの</h3><p>統合暦${born}年ごろの生まれ。この世界では生まれた年より、何が広まったころに育ったかで世代を語る。</p><ol class="tr-seen">${pick.map(e => `<li><span>${e.y}年</span><b>${e.t}</b><small>${e.y - born}歳のころ</small></li>`).join('')}</ol>` : `<p>統合暦${born}年ごろの生まれ。</p>`}
+      <div class="gs-actions"><a class="btn btn-primary" href="#/article/age-perception">年齢観を読む</a><a class="btn btn-ghost" href="#/article/${old ? 'cold-sleep' : 'education-system'}">${old ? 'コールドスリープ' : '教育制度'}を読む</a><a class="btn btn-ghost" href="#/play">ほかの診断</a></div>`;
     const y = $('#tr-life').getBoundingClientRect().top; if(y > innerHeight * .5) window.scrollTo({ top:y + scrollY - 160 });
   }
   window.mcTrialNote = k => { if(k === 'svh'){ const v = load('moonCoreSvh'); return v ? '前回　' + (v.ok ? '合格・' + LINES[v.line][0] : '不合格') : ''; } const w = load('moonCoreWild'); return w ? '最高　' + (w.best >= ROUNDS ? '生還' : w.best + '場面') : ''; };

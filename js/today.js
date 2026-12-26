@@ -449,8 +449,9 @@ function renderRoomPage(hashId){
   tdBookSalt = '';
 
   const nations = tdNations();
-  const chips = nations.map(n => `
-    <a class="rm-chip${n.id === id ? ' is-active' : ''}" href="#/room/${n.id}" style="--nc:${n.accentColor || '#1F6BFF'}" ${n.id === id ? 'aria-current="page"' : ''}>${n.title}</a>`).join('');
+  const chips = nations.map(n => `<a class="rm-chip pk-i${n.id === id ? ' is-active' : ''}" href="#/room/${n.id}" style="--nc:${n.accentColor || '#1F6BFF'}" ${n.id === id ? 'aria-current="page"' : ''}>${n.title}</a>`).join('');
+  const at = nations.findIndex(n => n.id === id), side = d => nations[(at + d + nations.length) % nations.length];
+  const step = (d, mark) => `<a class="rm-step" href="#/room/${side(d).id}" aria-label="${side(d).title}の部屋へ">${d < 0 ? mark : ''}<span>${side(d).title}</span>${d > 0 ? mark : ''}</a>`;
 
   document.getElementById('app').innerHTML = `
     <div class="page-header rm-page-header" style="--nation-accent:${nation.accentColor || '#1F6BFF'}">
@@ -465,8 +466,8 @@ function renderRoomPage(hashId){
       </div>
     </div>
     <div class="rm-wrap">
-      <nav class="rm-chips" aria-label="部屋のある国">${chips}</nav>
-      <div class="rm-stage" id="rm-stage"></div>
+      <nav class="rm-nav" aria-label="部屋のある国">${step(-1, '<i>‹</i>')}${mcPicker(nation.title, nation.accentColor, chips)}${step(1, '<i>›</i>')}</nav>
+      <div class="rm-frame"><div class="rm-stage" id="rm-stage"></div>${mcRoomFrame()}</div>
       <p class="rm-hint">窓・カレンダー・机の端末を押すと、その内容を下に表示します。時間帯は、あなたの時計に合わせて変わります。</p>
       <div class="rm-cards" id="rm-cards"></div>
       <section class="rm-world">
@@ -483,8 +484,6 @@ function renderRoomPage(hashId){
   // 部屋のある国の環境音にする（音の設定がオンのときだけ鳴る）
   setTimeout(() => { if(window.MCSound) MCSound.focusNation(id); }, 0);
 
-  const chipActive = document.querySelector('.rm-chip.is-active');
-  if(chipActive){ const box = chipActive.parentElement; box.scrollLeft = chipActive.offsetLeft - box.clientWidth / 2 + chipActive.offsetWidth / 2; }
 
   clearInterval(tdRoomTimer);
   // 毎分は時計の針だけを動かし、空や街の明るさは10分ごと（街に時計塔のある国は5分ごと）に描き直す

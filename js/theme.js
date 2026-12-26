@@ -6,12 +6,6 @@
   const root = document.documentElement;
   const DEFAULT = { c:'#1F6BFF', c2:'#22E4FF' };
 
-  const CAT_COLOR = {
-    world:'#22D3EE', history:'#E0B36A', life:'#4FE3C1', tech:'#2F8CFF',
-    substance:'#A78BFA', nation:'#E0589A', creature:'#4ADE80', org:'#7DB4FF',
-    mutant:'#FF4D4D', culture:'#FFD23F', law:'#8B95FF', glossary:'#C7D2E0'
-  };
-
   function hexToRgb(h){
     h = h.replace('#','');
     if(h.length === 3) h = h.split('').map(x => x+x).join('');
@@ -43,37 +37,22 @@
     apply(c, lift(c, 0.45));
   }
 
-  function colorForHash(hash){
-    let m;
-    if((m = hash.match(/^#\/category\/([^/?#]+)/))) return CAT_COLOR[m[1]] || null;
-    if((m = hash.match(/^#\/article\/([^/?#]+)/))){
-      const a = (typeof articleById === 'function') ? articleById(m[1]) : null;
-      if(!a) return null;
-      if(a.cat === 'nation' && a.accentColor) return a.accentColor;
-      return CAT_COLOR[a.cat] || null;
-    }
-    return null;
-  }
+  // どのカテゴリーのページか。一覧・記事のほか、カテゴリーの中にある特別なページも、その色にそろえる
+  const PLACE = [[/^#\/history\//, 'history'], [/^#\/(life\/|calendar)/, 'life'], [/^#\/culture\//, 'culture'], [/^#\/market/, 'org'], [/^#\/world-map/, 'nation'], [/^#\/diagnosis\/(giir|svh)/, 'mutant'], [/^#\/diagnosis\/survival/, 'creature'], [/^#\/diagnosis\/nation/, 'nation'], [/^#\/diagnosis\/life/, 'life'], [/^#\/diagnosis$/, 'org']];
+  // { cat, nation } を返す。nation は国の記事と部屋のときだけ
+  window.mcPlace = hash => {
+    let m, a = null;
+    if((m = /^#\/category\/([^/?#]+)/.exec(hash))) return { cat:m[1], nation:null };
+    if((m = /^#\/article\/([^/?#]+)/.exec(hash))) a = articleById(m[1]);
+    else if(/^#\/room(\/|$)/.test(hash)) a = articleById(tdRoomNationId(hash.split('/')[2]));
+    if(a) return { cat:a.cat, nation:a.cat === 'nation' && a.accentColor ? a : null };
+    const p = PLACE.find(x => x[0].test(hash)); return { cat:p ? p[1] : '', nation:null };
+  };
+  function colorForHash(hash){ const p = mcPlace(hash); if(p.nation) return p.nation.accentColor; const c = p.cat && p.cat !== 'world' && catByKey(p.cat); return c ? c.color : null; }
 
   function settle(){ applyFor(colorForHash(location.hash)); }
 
-  // ホバーで色を先読み表示（カテゴリーカード・国家タイル・記事カードなど）
-  const finePointer = window.matchMedia && matchMedia('(hover:hover)').matches;
-  if(finePointer){
-    document.addEventListener('mouseover', e => {
-      const a = e.target.closest && e.target.closest('a[href^="#/category/"], a[href^="#/article/"]');
-      if(!a) return;
-      const col = colorForHash(a.getAttribute('href'));
-      if(col) applyFor(col);
-    });
-    document.addEventListener('mouseout', e => {
-      const a = e.target.closest && e.target.closest('a[href^="#/category/"], a[href^="#/article/"]');
-      if(!a || (e.relatedTarget && a.contains(e.relatedTarget))) return;
-      settle();
-    });
-  }
-
-  window.addEventListener('hashchange', () => setTimeout(settle, 30));
+  window.addEventListener('hashchange', settle);
 
   // 初期テーマ：未設定ならライト（白）。切り替えは記憶する。
   let saved = null;

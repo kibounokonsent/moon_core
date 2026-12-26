@@ -103,7 +103,6 @@ button.ns-mark{cursor:default;}
   .ns-dead{bottom:3%;font-size:11.5px;padding:5px 10px;}
 }
 
-body:has(.rm-stage) .hud{display:none;}  /* 部屋の絵に重ならないように */
 
 /* Navi：印は出さず、触れた物だけ見せる（Haloを外したあとに○が残らないように） */
 .ns-room.is-navi .ns-mark::before{opacity:0;}

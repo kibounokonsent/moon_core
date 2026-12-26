@@ -600,5 +600,5 @@
   .rm-page-header .lede{ margin:0; max-width:none; font-size:14px; line-height:1.7; }
   .rm-chips{ flex-wrap:wrap; overflow:visible; justify-content:center; padding:4px 0 12px; }
   .rm-chip{ height:30px; padding:0 11px; }
-  .rm-wrap .ns-view, .rm-wrap > .rm-stage{ width:min(100%, max(680px, calc((100vh - var(--header-h) - 212px) * 1.9355))); margin-inline:auto; }
+  .rm-frame{ width:min(calc(100% - 40px), max(680px, calc((100vh - var(--header-h) - 250px) * 1.9355))); margin-inline:auto; }
 }

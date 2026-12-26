@@ -805,7 +805,7 @@ blockquote.warn{border-left-color:var(--danger); color:var(--text-primary);}
 
 .glossary-list{max-width:var(--content-max); display:flex; flex-direction:column; border-top:1px solid var(--border);}
 .glossary-item{padding:22px 4px; border-bottom:1px solid var(--border);}
-.glossary-term{font-family:'Noto Serif JP', serif; font-weight:700; font-size:16.5px; margin-bottom:8px; display:inline-flex; align-items:center; gap:10px; cursor:pointer;}
+.glossary-term{font-family:var(--font-head); font-weight:700; font-size:16.5px; margin-bottom:8px; display:inline-flex; align-items:center; gap:10px; cursor:pointer;}
 .glossary-term:hover{color:var(--accent-signal);}
 .glossary-def{font-size:14px; color:var(--text-secondary); line-height:1.9;}
 .glossary-link-icon{font-size:11px; color:var(--accent-signal); font-family:'JetBrains Mono', monospace; border:1px solid var(--border); padding:2px 8px; border-radius:999px;}

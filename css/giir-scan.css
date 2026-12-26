@@ -78,6 +78,5 @@
   .gs-glyph{font-size:80px;}
 }
 
-body:has(.gs-page) .hud{display:none;}  /* 計測の盤面に重ならないように */
 
 .gs-result>.gs-perfect{padding:10px 14px;border-left:2px solid var(--theme);background:var(--surface-alt);color:var(--text-primary);}

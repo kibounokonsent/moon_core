@@ -154,7 +154,7 @@
 }
 
 .news-modal__title{
-  font-family:'Noto Serif JP', serif;
+  font-family:var(--font-head);
   font-weight:700;
   font-size:20px;
   line-height:1.4;
